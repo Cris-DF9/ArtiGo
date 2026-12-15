@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faberio · Artigiani Milano</title>
+<link rel="stylesheet" href="/disponibilita.css"><style>
+*{box-sizing:border-box}body{margin:0;color:#113e30;background:#f6f7ef;font:17px/1.5 Arial,sans-serif}header,main{max-width:1160px;margin:auto;padding:0 24px}header{display:flex;align-items:center;justify-content:space-between;height:88px}header img{width:156px;display:block}a{color:inherit;font-weight:bold;text-decoration:none}header a:last-child{font-size:15px}.hero,#entra{display:grid;grid-template-columns:1.13fr 1fr;gap:6%;align-items:center;padding:5.5%;border-radius:34px}.hero{background:#0b412f;color:white;position:relative;overflow:hidden}.tag{display:inline-block;font-size:12px;letter-spacing:1.4px;font-weight:bold;text-transform:uppercase}.hero .tag,em{color:#d1f58a;font-style:normal}h1,h2{line-height:1.04;letter-spacing:-.05em;margin:20px 0}h1{font-size:clamp(42px,5vw,70px)}h2{font-size:36px}.hero p.intro{color:#e1eee6;max-width:425px}.cta{display:inline-block;background:#d1f58a;color:#153e2c;padding:15px 23px;border:0;border-radius:14px;font-weight:bold;font-size:16px;cursor:pointer;margin-top:12px}.hero>div{z-index:1}.sky{position:absolute;width:60%;right:-3%;bottom:-1%;opacity:.55}.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;padding:38px 4%}.facts b{font-size:21px;letter-spacing:-.6px}.facts p{font-size:15px;margin:6px 0;color:#456354}#entra{background:#e2edde;margin-bottom:50px;align-items:start}form{background:white;border-radius:22px;padding:25px}label{font-size:14px;font-weight:bold;display:block}input:not([type=checkbox]),select{display:block;width:100%;margin:5px 0 15px;border:1px solid #c8d7ce;padding:12px;border-radius:10px;font:16px Arial;color:#153e2c;background:white}form .cta{width:100%;background:#087043;color:white}form p,details,.note{font-size:14px}form p:empty{margin:0}summary{cursor:pointer}form input[type=checkbox]{accent-color:green;width:17px;height:17px;vertical-align:middle}details{margin:12px 0}.note{border-top:1px solid #abc8ad;padding-top:16px}
+@media(max-width:770px){header,main{padding:0 14px}header{height:70px}header img{width:130px}.hero,#entra,.facts{grid-template-columns:1fr;gap:16px}.hero,#entra{border-radius:22px;padding:26px 18px}.facts{padding:28px 12px}.turno{margin-bottom:0;padding:16px}form{padding:16px}.sky{width:120%}h1{margin:12px 0}.intro{font-size:16px}.cta{margin-top:0}}
+</style></head>
+<body><header><a href="/"><img src="/assets/faberio-logo-unito.svg" alt="Faberio"></a><a href="/?start=accedi">Accedi</a></header>
+<main><section class="hero">
+<svg class="sky" viewBox="0 0 600 460" fill="none" stroke="#76aa81" aria-hidden="true"><circle cx="360" cy="214" r="209"/><circle cx="360" cy="214" r="175"/><path d="M0 460V382H80V327H150V360H190V238H216V201H247V238H270V380H310V322H390V380H410V230H440V170H455V50L463 170H480V230H512V374H540V280H600V460Z" fill="#216345"/></svg>
+<div><span class="tag">Milano &nbsp; / &nbsp; Rete artigiani</span><h1>Il tuo mestiere,<br><em>i tuoi orari.</em></h1><p class="intro">Hai uno spazio libero tra due lavori? Con Faberio potrai ricevere richieste nella tua zona e scegliere quali accettare.</p><a class="cta" href="#entra">Mi interessa &nbsp; ↓</a></div>
+<div id="demo"></div></section>
+<section class="facts"><div><b>Nessun abbonamento</b><p>La candidatura è gratuita. Ricevere una richiesta non ti costa nulla.</p></div><div><b>Decidi tu quando</b><p>Indica la prima disponibilità o metti in pausa le nuove richieste.</p></div><div><b>Piccoli interventi</b><p>Riparazioni e manutenzioni per privati e gestori di appartamenti.</p></div></section>
+<section id="entra"><div><span class="tag">Prima apertura · Milano</span><h2>Entra tra i primi<br>artigiani della città.</h2><p>Cerchiamo professionisti con partita IVA. Indicaci il tuo mestiere e i quartieri in cui lavori. Ti contatteremo per verificare la copertura e completare il profilo.</p><p class="note">La preiscrizione non ti impegna ad accettare lavori. Il modello previsto è una commissione del 10% sugli interventi conclusi. Confermerai le condizioni prima di attivarti.</p></div>
+<form method="post" id="candidatura"><noscript>Attiva JavaScript per utilizzare il modulo.</noscript><label>Nome e cognome<input name="nome" required autocomplete="name" maxlength="90" minlength="2"></label>
+<label>Email di lavoro<input name="email" type="email" required autocomplete="email" maxlength="200"></label>
+<label>Mestiere principale<select required name="mestiere"><option value="">Scegli il mestiere</option><option>Elettricista</option><option>Idraulico</option><option>Fabbro</option><option>Tuttofare</option><option>Tecnico climatizzazione</option><option>Falegname</option><option>Tapparellista</option><option>Altro</option></select></label>
+<label>Quartieri o comuni serviti<input name="zona" placeholder="Es. Lambrate, Città Studi" required maxlength="140" minlength="2"></label>
+<label><input required type="checkbox"> Ho una partita IVA attiva</label>
+<div id="privacy"><p>Anteprima · Il modulo è in prova e non invia dati.</p></div>
+<button class="cta">Prova la preiscrizione →</button><p role="status" id="esito"></p></form></section></main>
+<script src="/disponibilita.js"></script><script>
+disponibilita(document.querySelector('#demo'),'pausa',async()=>{},true);
+const informativa='';
+const form=document.querySelector('form'), out=document.querySelector('#esito');
+if(informativa){
+ const area=document.querySelector('#privacy');
+ area.innerHTML='<details><summary>Informativa privacy</summary><p></p></details><label><input required type="checkbox"> Ho letto l’informativa sulla preiscrizione</label>';
+ area.querySelector('p').textContent=informativa;
+ form.querySelector('button').textContent='Invia la preiscrizione →';
+}
+form.onsubmit=async ev=>{
+ ev.preventDefault();
+ const dati=Object.fromEntries(new FormData(form));
+ if(dati.nome.trim().length<2||dati.zona.trim().length<2){out.textContent='Verifica il nome e la zona.';return}
+ if(!informativa){out.textContent='Prova completata. Nessun dato inviato.';return}
+ const btn=form.querySelector('button');btn.disabled=true;out.textContent='Invio in corso…';
+ try{
+ const res=await fetch('https://vysvbfwwcckrnnphtprq.supabase.co/rest/v1/rpc/preiscrivi_artigiano',{method:'POST',headers:{apikey:'sb_publishable_NMhJX4hqkHbVHYEFnO6I4w_783xTDZY','Content-Type':'application/json'},body:JSON.stringify({...dati,conferma:true}),signal:AbortSignal.timeout(15000)});
+ if(!res.ok)throw Error();
+ form.reset();btn.textContent='Preiscrizione ricevuta ✓';out.textContent='Grazie! Ti contatteremo via email per i prossimi passi.';
+ }catch{btn.disabled=false;out.textContent='Invio non confermato. Controlla la connessione e riprova.'}
+};
+</script></body></html>
