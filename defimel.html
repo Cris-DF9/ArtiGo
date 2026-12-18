@@ -355,7 +355,9 @@ const OFFLINE_SNAPSHOT_KEY='defimel_offline_snapshot_v1';
 function getOfflineSnapshot(){try{return JSON.parse(localStorage.getItem(OFFLINE_SNAPSHOT_KEY)||'null')}catch{return null}}
 function saveOfflineSnapshot(){try{localStorage.setItem(OFFLINE_SNAPSHOT_KEY,JSON.stringify({profile:S.profile,jobs:S.jobs,saved_at:new Date().toISOString()}))}catch(_){}}
 function loadOfflineSnapshot(session){const snap=getOfflineSnapshot();if(!snap?.profile||snap.profile.id!==session?.user?.id)return false;S.profile=snap.profile;S.jobs=snap.jobs||[];S.assignments=[];S.reports=[];S.reportMaterials=[];S.materials=[];S.delivery=[];S.deliveryItems=[];S.appointments=[];S.people=[snap.profile];S.offline=true;return true}
-async function load(){const{data:{session}}=await sb.auth.getSession();S.session=session;S.offline=false;if(!session)return false;const pRes=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();if(pRes.error){if(isNetworkError(pRes.error)&&loadOfflineSnapshot(session))return true;throw pRes.error}const p=pRes.data;if(!p?.active){await sb.auth.signOut();throw Error('Account non abilitato')};S.profile=p;const admin=p.role==='admin';const results=await Promise.all([sb.from('jobs').select('*').order('created_at',{ascending:false}),sb.from('assignments').select('*').order('work_date',{ascending:false}),sb.from('reports').select('*').order('report_date',{ascending:false}),sb.from('report_materials').select('*'),sb.from('material_requests').select('*').order('created_at',{ascending:false}),sb.from('delivery_notes').select('*').order('created_at',{ascending:false}),sb.from('delivery_note_items').select('*'),admin?sb.from('admin_appointments').select('*').order('appointment_date',{ascending:true}).order('start_time',{ascending:true}):Promise.resolve({data:[]}),(admin||p.role==='secretary')?sb.from('profiles').select('*').order('full_name'):Promise.resolve({data:[p]})]);const [j,a,r,rm,m,d,di,ap,ps]=results;if(j.error&&isNetworkError(j.error)){if(loadOfflineSnapshot(session))return true;throw j.error}S.jobs=j.data||[];S.assignments=a.data||[];S.reports=r.data||[];S.reportMaterials=rm.data||[];S.materials=m.data||[];S.delivery=d.data||[];S.deliveryItems=di.data||[];S.appointments=ap.data||[];S.people=ps.data||[];saveOfflineSnapshot();return true}
+async function load(){const{data:{session}}=await sb.auth.getSession();S.session=session;S.offline=false;if(!session)return false;const pRes=await sb.from('profiles').select('*').eq('id',session.user.id).maybeSingle();if(pRes.error){if(isNetworkError(pRes.error)&&loadOfflineSnapshot(session))return true;throw pRes.error}const p=pRes.data;if(!p?.active){await sb.auth.signOut();throw Error('Account non abilitato')};S.profile=p;const admin=p.role==='admin';
+ S.reportDelegateId=admin&&(await hashText(p.id))===REPORT_DELEGATE_ACCOUNT_HASH?p.id:null;
+ const results=await Promise.all([sb.from('jobs').select('*').order('created_at',{ascending:false}),sb.from('assignments').select('*').order('work_date',{ascending:false}),sb.from('reports').select('*').order('report_date',{ascending:false}),sb.from('report_materials').select('*'),sb.from('material_requests').select('*').order('created_at',{ascending:false}),sb.from('delivery_notes').select('*').order('created_at',{ascending:false}),sb.from('delivery_note_items').select('*'),admin?sb.from('admin_appointments').select('*').order('appointment_date',{ascending:true}).order('start_time',{ascending:true}):Promise.resolve({data:[]}),(admin||p.role==='secretary')?sb.from('profiles').select('*').order('full_name'):Promise.resolve({data:[p]})]);const [j,a,r,rm,m,d,di,ap,ps]=results;if(j.error&&isNetworkError(j.error)){if(loadOfflineSnapshot(session))return true;throw j.error}S.jobs=j.data||[];S.assignments=a.data||[];S.reports=r.data||[];S.reportMaterials=rm.data||[];S.materials=m.data||[];S.delivery=d.data||[];S.deliveryItems=di.data||[];S.appointments=ap.data||[];S.people=ps.data||[];saveOfflineSnapshot();return true}
 async function boot(){try{if(location.hash.includes('type=recovery')||new URLSearchParams(location.search).get('type')==='recovery'){await sb.auth.getSession();document.getElementById('splash')?.classList.add('out');return showRecoveryPassword()}if(!await load()){document.getElementById('splash')?.classList.add('out');return initAuth()}$('#auth').classList.add('hide');$('#app').classList.remove('hide');$('#profileName').textContent=S.profile.full_name;$('#profileRole').textContent=S.profile.role==='admin'?'Amministratore':S.profile.role==='secretary'?'Segreteria':'Dipendente';buildNav();render();setTimeout(()=>document.getElementById('splash')?.classList.add('out'),120)}catch(e){document.getElementById('splash')?.classList.add('out');showError($('#loginError'),e.message)}}
 function showLoginPane(){$('#forgotPane').classList.add('hide');$('#recoveryPane').classList.add('hide');$('#setupPane').classList.add('hide');$('#invitePane').classList.add('hide');$('#loginPane').classList.remove('hide')}
 function showRecoveryPassword(){$('#app').classList.add('hide');$('#auth').classList.remove('hide');$('#loginPane').classList.add('hide');$('#forgotPane').classList.add('hide');$('#setupPane').classList.add('hide');$('#invitePane').classList.add('hide');$('#recoveryPane').classList.remove('hide');$('#recoverySave').onclick=async()=>{try{const p=$('#recoveryPassword').value,p2=$('#recoveryPassword2').value;if(p.length<12)throw Error('La password deve avere almeno 12 caratteri.');if(p!==p2)throw Error('Le due password non coincidono.');const{error}=await sb.auth.updateUser({password:p});if(error)throw error;history.replaceState(null,'',location.pathname);alert('Password aggiornata.');location.reload()}catch(e){showError($('#recoveryError'),e.message)}}}
@@ -898,14 +900,179 @@ async function deleteReport(reportId,jobId,monthKey,workerId){
 
 async function editReport(reportId,jobId,monthKey,workerId){const r=S.reports.find(x=>x.id===reportId);if(!r)return;const matText=r.materials_text||'';openModal('<h2>Modifica rapportino</h2><div class="notice"><b>'+esc(personName(r.worker_id))+'</b> · '+esc(jobName(r.job_id))+'</div><div class="form-grid"><label class="field">Data<input id="erDate" type="date" value="'+esc(r.report_date||'')+'"></label><label class="field">Ore lavorate<input id="erHours" type="number" min="0.25" max="24" step=".25" value="'+Number(r.hours||0)+'"></label><label class="field">Ore viaggio<input id="erTravel" type="number" min="0" max="24" step=".25" value="'+Number(r.travel_hours||0)+'"></label></div><label class="field">Lavorazioni eseguite<textarea id="erWork" rows="4">'+esc(r.work_done||'')+'</textarea></label><label class="field">Materiali utilizzati <span class="muted">(scrittura libera: scrivi come vuoi)</span><textarea id="erMat" rows="4">'+esc(matText)+'</textarea></label><label class="field">Note<textarea id="erNotes" rows="2">'+esc(r.notes||'')+'</textarea></label><div id="erError"></div><div class="actions"><button class="btn alt" id="cancelEditReport">Annulla</button><button class="btn" id="saveEditReport">Salva modifiche</button></div>');$('#cancelEditReport').onclick=()=>openReportPerson(jobId,monthKey,workerId);$('#saveEditReport').onclick=async()=>{try{const hours=Number($('#erHours').value);if(!hours||hours<=0)throw Error('Inserisci le ore lavorate.');const upd={report_date:$('#erDate').value,hours,travel_hours:Number($('#erTravel').value||0),work_done:$('#erWork').value.trim(),materials_text:$('#erMat').value,notes:$('#erNotes').value};const{error}=await sb.from('reports').update(upd).eq('id',reportId);if(error)throw error;await refresh();const newMonth=reportMonthKey(upd.report_date),newWorker=r.worker_id;openReportPerson(r.job_id,newMonth,newWorker)}catch(e){showError($('#erError'),e.message)}}}
 async function exportReportJobPdf(jobId,monthKey){const jsPDF=await ensureJsPDF(),doc=new jsPDF({unit:'mm',format:'a4'}),rows=S.reports.filter(x=>x.job_id===jobId&&reportMonthKey(x.report_date)===monthKey).sort((a,b)=>String(a.report_date).localeCompare(String(b.report_date))),job=S.jobs.find(x=>x.id===jobId);if(!job||!rows.length)throw Error('Nessun rapportino da esportare');const groups={};rows.forEach(r=>{groups[r.worker_id]??=[];groups[r.worker_id].push(r)});const people=Object.entries(groups).sort((a,b)=>personName(a[0]).localeCompare(personName(b[0]),'it'));const totalWork=rows.reduce((s,x)=>s+Number(x.hours||0),0),totalTravel=rows.reduce((s,x)=>s+Number(x.travel_hours||0),0);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('DEFIMEL',14,16);doc.setFontSize(13);doc.text('Resoconto rapportini',14,24);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Cantiere: '+job.name,14,31);doc.text('Periodo: '+reportMonthLabel(monthKey),14,36);doc.autoTable({startY:42,head:[['Dipendente','Ore lavoro','Ore viaggio','Totale']],body:people.map(([workerId,pRows])=>{const w=pRows.reduce((s,x)=>s+Number(x.hours||0),0),t=pRows.reduce((s,x)=>s+Number(x.travel_hours||0),0);return [personName(workerId),w,t,w+t]}),foot:[['TOTALE',totalWork,totalTravel,totalWork+totalTravel]],theme:'grid',styles:{fontSize:9,cellPadding:2.5},headStyles:{fontStyle:'bold'}});let y=doc.lastAutoTable.finalY+8;for(const [workerId,pRows] of people){if(y>250){doc.addPage();y=16}const w=pRows.reduce((s,x)=>s+Number(x.hours||0),0),t=pRows.reduce((s,x)=>s+Number(x.travel_hours||0),0);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(personName(workerId)+' - Lavoro '+w+' h, viaggio '+t+' h',14,y);doc.autoTable({startY:y+3,head:[['Data','Ore','Viaggio','Lavorazione','Materiali','Note']],body:pRows.map(r=>[fmt(r.report_date),Number(r.hours||0),Number(r.travel_hours||0),r.work_done||'',r.materials_text||'',r.notes||'']),theme:'striped',styles:{fontSize:7.5,cellPadding:2,overflow:'linebreak'},columnStyles:{0:{cellWidth:20},1:{cellWidth:12},2:{cellWidth:14},3:{cellWidth:52},4:{cellWidth:52},5:{cellWidth:35}}});y=doc.lastAutoTable.finalY+8}const safe=(job.name||'Cantiere').replace(/[^a-z0-9àèéìòù _-]/gi,'').replace(/\s+/g,'_');doc.save('DEFIMEL_Rapportini_'+safe+'_'+monthKey+'.pdf')}
-const OFFLINE_REPORTS_KEY='defimel_offline_reports_v1';
-function getOfflineReports(){try{return JSON.parse(localStorage.getItem(OFFLINE_REPORTS_KEY)||'[]')}catch{return []}}
-function saveOfflineReports(rows){localStorage.setItem(OFFLINE_REPORTS_KEY,JSON.stringify(rows))}
-function queueOfflineReport(row){const q=getOfflineReports();if(!q.some(x=>x.id===row.id))q.push(row);saveOfflineReports(q)}
-function isNetworkError(e){const m=String(e?.message||e||'').toLowerCase();return !navigator.onLine||m.includes('failed to fetch')||m.includes('load failed')||m.includes('network')}
-async function syncOfflineReports(){if(!navigator.onLine||!S.session)return;const q=getOfflineReports();if(!q.length)return;const keep=[];let sent=0;for(const row of q){try{const{error}=await sb.from('reports').insert(row);if(error&&error.code!=='23505')throw error;sent++}catch(e){keep.push(row);if(isNetworkError(e))break}}saveOfflineReports(keep);if(sent&&S.session){try{await load();if(S.view==='reports')render()}catch(_){}}}
-window.addEventListener('online',()=>syncOfflineReports());
-function newReport(){const canCreateJob=S.profile.role==='worker';openModal('<h2>Nuovo rapportino</h2><div class="notice">Il rapportino sarà registrato a nome di <b>'+esc(S.profile.full_name)+'</b>.</div><label class="field">Cantiere<select id="rpJob">'+S.jobs.filter(x=>x.status==='active'||x.status==='urgent_pending').map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+(canCreateJob?'<option value="__new__">+ Nuovo cantiere</option>':'')+'</select></label>'+(canCreateJob?'<div id="rpNewJob" class="notice hide" style="margin:10px 0 14px"><b>Nuovo cantiere</b><div class="form-grid" style="margin-top:8px"><label class="field">Nome cantiere<input id="rpJobName"></label><label class="field">Cliente<input id="rpJobClient"></label></div><small>Verrà creato come cantiere da verificare dall’amministratore.</small></div>':'')+'<div class="form-grid"><label class="field">Data<input id="rpDate" type="date" value="'+today()+'"></label><label class="field">Ore lavorate<input id="rpHours" type="number" min="0.25" max="24" step=".25"></label><label class="field">Ore di viaggio<input id="rpTravelHours" type="number" min="0" max="24" step=".25" value="0"></label></div><label class="field">Lavorazioni eseguite<textarea id="rpWork" rows="4"></textarea></label><label class="field">Materiali utilizzati <span class="muted">(scrittura libera: scrivi come vuoi)</span><textarea id="rpMat" rows="4" placeholder="Es. Cavo fror 3g2,5 mt 30&#10;Cordina 2,5 mt 35&#10;Int.mag.diff. 16A 0,03"></textarea></label><label class="field">Note<textarea id="rpNotes" rows="2"></textarea></label><div id="rpError"></div><div class="actions"><button class="btn alt" id="cancel">Annulla</button><button class="btn" id="saveRp">Salva rapportino</button></div>');$('#cancel').onclick=closeModal;if(canCreateJob){const toggleNewJob=()=>$('#rpNewJob').classList.toggle('hide',$('#rpJob').value!=='__new__');$('#rpJob').onchange=toggleNewJob;toggleNewJob()}$('#saveRp').onclick=async()=>{try{let jobId=$('#rpJob').value;if(jobId==='__new__'){if(!navigator.onLine)throw Error('Per creare un nuovo cantiere serve la connessione. Puoi salvare offline un rapportino su un cantiere già esistente.');const name=$('#rpJobName').value.trim();if(!name)throw Error('Per il nuovo cantiere inserisci almeno il nome.');const{data:newJobData,error:jobError}=await sb.from('jobs').insert({name,client_name:$('#rpJobClient').value.trim(),address:'',description:'',contact:'',created_by:S.profile.id,status:'urgent_pending',urgent:true}).select('id').single();if(jobError)throw jobError;jobId=newJobData.id}const hours=Number($('#rpHours').value);if(!hours||hours<=0)throw Error('Inserisci le ore lavorate.');const row={id:crypto.randomUUID(),job_id:jobId,worker_id:S.profile.id,report_date:$('#rpDate').value,hours,travel_hours:Number($('#rpTravelHours').value||0),work_done:$('#rpWork').value.trim(),materials_text:$('#rpMat').value,notes:$('#rpNotes').value};if(!navigator.onLine){queueOfflineReport(row);closeModal();alert('Rapportino salvato sul telefono. Verrà inviato automaticamente quando torna la connessione.');return}try{const{error}=await sb.from('reports').insert(row);if(error)throw error;closeModal();refresh()}catch(e){if(isNetworkError(e)){queueOfflineReport(row);closeModal();alert('Connessione assente o instabile: rapportino salvato sul telefono e in attesa di invio.');return}throw e}}catch(e){showError($('#rpError'),e.message)}}}
+// Il database verifica il permesso di salvare a nome di un dipendente.
+const REPORT_DELEGATE_ACCOUNT_HASH = '0986762ebd0e70e574b9b17bce8009420a2ebcef20794979ac53590345a3c29f';
+const OFFLINE_REPORTS_KEY = 'defimel_offline_reports_v1';
+
+function getOfflineReports() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(OFFLINE_REPORTS_KEY) || '[]');
+    if (!Array.isArray(stored)) return [];
+    return stored
+      .map(entry => entry?.row ? entry : {actorId:entry?.worker_id, row:entry})
+      .filter(entry => entry.actorId && entry.row?.id);
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineReports(entries) {
+  localStorage.setItem(OFFLINE_REPORTS_KEY, JSON.stringify(entries));
+}
+
+function queueOfflineReport(actorId, row) {
+  const entries = getOfflineReports();
+  if (!entries.some(entry => entry.row.id === row.id)) {
+    saveOfflineReports([...entries, {actorId, row}]);
+  }
+}
+
+function isNetworkError(e) {
+  const message = String(e?.message || e || '').toLowerCase();
+  return !navigator.onLine || /failed to fetch|load failed|network/.test(message);
+}
+
+let syncingOfflineReports = false;
+
+async function syncOfflineReports() {
+  const actorId = S.session?.user?.id;
+  if (!navigator.onLine || !actorId || syncingOfflineReports) return;
+  syncingOfflineReports = true;
+  let sent = false;
+  try {
+    for (const {row} of getOfflineReports().filter(entry => entry.actorId === actorId)) {
+      if (S.session?.user?.id !== actorId) break;
+      try {
+        const {error} = await sb.from('reports').insert(row);
+        if (error && error.code !== '23505') throw error;
+        saveOfflineReports(getOfflineReports().filter(entry => entry.row.id !== row.id));
+        sent = true;
+      } catch (e) {
+        if (isNetworkError(e)) break;
+        console.error('Rapportino offline in attesa di invio:', e.message);
+      }
+    }
+    if (sent && S.session?.user?.id === actorId) {
+      await load();
+      if (S.view === 'reports') render();
+    }
+  } catch (e) {
+    console.error('Sincronizzazione rapportini:', e.message);
+  } finally {
+    syncingOfflineReports = false;
+  }
+}
+
+window.addEventListener('online', syncOfflineReports);
+
+function newReport() {
+  const actor = S.profile;
+  const canCreateJob = actor.role === 'worker';
+  const canDelegate = actor.id === S.reportDelegateId && actor.role === 'admin' && actor.active;
+  const recipients = [actor];
+  if (canDelegate) {
+    recipients.push(...S.people
+      .filter(person => person.role === 'worker' && person.active)
+      .sort((a,b) => a.full_name.localeCompare(b.full_name, 'it')));
+  }
+  const recipientField = canDelegate
+    ? '<label class="field">Dipendente<select id="rpWorker">' +
+      recipients.map(person => '<option value="' + esc(person.id) + '">' +
+        esc(person.full_name) + (person.id === actor.id ? ' (io)' : '') + '</option>').join('') +
+      '</select></label>'
+    : '<div class="notice">Il rapportino sarà registrato a nome di <b>' +
+      esc(actor.full_name) + '</b>.</div>';
+  const jobOptions = S.jobs
+    .filter(job => job.status === 'active' || job.status === 'urgent_pending')
+    .map(job => '<option value="' + esc(job.id) + '">' + esc(job.name) + '</option>').join('');
+
+  openModal('<h2>Nuovo rapportino</h2>' + recipientField +
+    '<label class="field">Cantiere<select id="rpJob">' + jobOptions +
+    (canCreateJob ? '<option value="__new__">+ Nuovo cantiere</option>' : '') + '</select></label>' +
+    (canCreateJob ? '<div id="rpNewJob" class="notice hide" style="margin:10px 0 14px"><b>Nuovo cantiere</b>' +
+      '<div class="form-grid" style="margin-top:8px"><label class="field">Nome cantiere<input id="rpJobName"></label>' +
+      '<label class="field">Cliente<input id="rpJobClient"></label></div>' +
+      '<small>Verrà creato come cantiere da verificare dall’amministratore.</small></div>' : '') +
+    '<div class="form-grid"><label class="field">Data<input id="rpDate" type="date" value="' + today() + '"></label>' +
+    '<label class="field">Ore lavorate<input id="rpHours" type="number" min="0.25" max="24" step=".25"></label>' +
+    '<label class="field">Ore di viaggio<input id="rpTravelHours" type="number" min="0" max="24" step=".25" value="0"></label></div>' +
+    '<label class="field">Lavorazioni eseguite<textarea id="rpWork" rows="4"></textarea></label>' +
+    '<label class="field">Materiali utilizzati <span class="muted">(scrittura libera: scrivi come vuoi)</span>' +
+    '<textarea id="rpMat" rows="4" placeholder="Es. Cavo fror 3g2,5 mt 30&#10;Cordina 2,5 mt 35&#10;Int.mag.diff. 16A 0,03"></textarea></label>' +
+    '<label class="field">Note<textarea id="rpNotes" rows="2"></textarea></label>' +
+    '<div id="rpError" role="alert"></div><div class="actions"><button class="btn alt" id="cancel">Annulla</button>' +
+    '<button class="btn" id="saveRp">Salva rapportino</button></div>');
+
+  const cancel = $('#cancel');
+  const save = $('#saveRp');
+  const message = $('#rpError');
+  const jobSelect = $('#rpJob');
+  const reportId = crypto.randomUUID();
+  const newJobId = crypto.randomUUID();
+  let jobCreated = false;
+  cancel.onclick = closeModal;
+  if (canCreateJob) {
+    const showNewJob = () => $('#rpNewJob').classList.toggle('hide', jobSelect.value !== '__new__');
+    jobSelect.onchange = showNewJob;
+    showNewJob();
+  }
+  save.onclick = async () => {
+    const workerId = canDelegate ? $('#rpWorker').value : actor.id;
+    const hours = Number($('#rpHours').value);
+    const travelHours = Number($('#rpTravelHours').value || 0);
+    const reportDate = $('#rpDate').value;
+    let jobId = jobSelect.value;
+    if (!recipients.some(person => person.id === workerId)) {
+      return showError(message, 'Seleziona un dipendente attivo.');
+    }
+    if (!jobId || !reportDate || !(hours > 0 && hours <= 24) || !(travelHours >= 0 && travelHours <= 24)) {
+      return showError(message, 'Controlla cantiere, data, ore lavorate e ore di viaggio.');
+    }
+    const workDone = $('#rpWork').value.trim();
+    const materials = $('#rpMat').value;
+    const notes = $('#rpNotes').value;
+    save.disabled = cancel.disabled = true;
+    showError(message, '');
+    try {
+      if (jobId === '__new__' && canCreateJob) {
+        if (!jobCreated) {
+          if (!navigator.onLine) throw Error('Per creare un nuovo cantiere serve la connessione.');
+          const name = $('#rpJobName').value.trim();
+          if (!name) throw Error('Inserisci il nome del nuovo cantiere.');
+          const {error} = await sb.from('jobs').insert({
+            id:newJobId, name, client_name:$('#rpJobClient').value.trim(), address:'',
+            description:'', contact:'', created_by:actor.id, status:'urgent_pending', urgent:true
+          });
+          if (error && error.code !== '23505') throw error;
+          jobCreated = true;
+        }
+        jobId = newJobId;
+      }
+      const row = {
+        id:reportId, job_id:jobId, worker_id:workerId, report_date:reportDate,
+        hours, travel_hours:travelHours, work_done:workDone, materials_text:materials, notes
+      };
+      if (navigator.onLine) {
+        try {
+          const {error} = await sb.from('reports').insert(row);
+          if (error && error.code !== '23505') throw error;
+          closeModal();
+          refresh().catch(e => console.error(e.message));
+          return;
+        } catch (e) {
+          if (!isNetworkError(e)) throw e;
+        }
+      }
+      queueOfflineReport(actor.id, row);
+      closeModal();
+      alert('Rapportino salvato sul telefono. Verrà inviato quando torna la connessione.');
+    } catch (e) {
+      showError(message, e.message);
+    } finally {
+      save.disabled = cancel.disabled = false;
+    }
+  };
+}
 function materials(){
  const admin=S.profile.role==='admin';
  const selectable=S.jobs.filter(x=>x.status!=='archived'&&x.status!=='completed');
