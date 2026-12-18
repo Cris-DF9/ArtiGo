@@ -805,21 +805,21 @@ async function openJobDetail(jobId){
   '<section class="section"><h3>Rapportini</h3>'+(reports.length?'<div class="table"><table><tr><th>Data</th><th>Operatore</th><th>Ore</th><th>Viaggio</th><th>Lavorazioni</th></tr>'+reports.map(r=>'<tr><td>'+fmt(r.report_date)+'</td><td>'+esc(personName(r.worker_id))+'</td><td>'+Number(r.hours||0)+'</td><td>'+Number(r.travel_hours||0)+'</td><td>'+esc(r.work_done||'')+'</td></tr>').join('')+'</table></div>':'<div class="empty">Nessun rapportino.</div>')+'</section>'+
   '<section class="section"><h3>Materiali utilizzati nei rapportini</h3>'+(reports.some(r=>reportMaterialLines(r).length)?'<div class="list">'+reports.filter(r=>reportMaterialLines(r).length).map(r=>'<div class="item"><div class="row" style="flex-wrap:wrap;gap:8px"><b>'+esc(personName(r.worker_id))+'</b><small class="muted">'+fmt(r.report_date)+'</small></div><div style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px;line-height:1.6">'+esc(reportMaterialLines(r).join('\n'))+'</div></div>').join('')+'</div>':'<div class="empty">Nessun materiale indicato nei rapportini.</div>')+'</section>'+
   '<section class="section"><h3>Materiali accettati</h3>'+(materials.length?'<div class="table"><table><tr><th>Materiale</th><th>Q.tà</th><th>Stato</th><th>Richiesto da</th></tr>'+materials.map(m=>'<tr><td>'+esc(m.name)+'</td><td>'+Number(m.qty||0)+' '+esc(m.unit||'')+'</td><td>'+esc({requested:'Da ordinare',ordered:'Ordinato',received:'Ricevuto',cancelled:'Annullato'}[m.status]||m.status)+'</td><td>'+esc(personName(m.requested_by))+'</td></tr>').join('')+'</table></div>':'<div class="empty">Nessun materiale registrato.</div>')+'</section>'+
-  '<section class="section"><h3>Bolle / DDT</h3>'+(delivery.length?'<div class="list">'+delivery.map(d=>'<div class="item"><div class="row" style="gap:8px;flex-wrap:wrap"><strong>'+esc(d.supplier||'Fornitore')+'</strong><span class="badge '+(d.status==='confirmed'?'ok':'req')+'">'+(d.status==='confirmed'?'Confermata':'Da verificare')+'</span></div><p>DDT '+esc(d.document_number||'—')+' · '+fmt(d.document_date)+'</p><div class="row" style="margin:10px 0"><span class="muted">Totale bolla</span><strong style="font-size:20px;color:#86d37b">'+euro(ddtTotal(d.id))+'</strong></div><div class="actions" style="justify-content:flex-start"><button class="btn alt jobOpenDdtDetail" data-id="'+esc(d.id)+'">Apri dettagli</button>'+(d.photo_path?'<button class="btn alt openStoredFile" data-path="'+esc(d.photo_path)+'">Foto bolla</button>':'')+(S.profile.role==='admin'?'<button class="btn danger deleteDeliveryDetail" data-id="'+d.id+'">Cancella</button>':'')+'</div></div>').join('')+'</div>':'<div class="empty">Nessuna bolla.</div>')+'</section>'+
+  '<section class="section"><h3>Bolle / DDT</h3>'+(delivery.length?'<div class="list">'+delivery.map(d=>'<div class="item"><div class="row" style="gap:8px;flex-wrap:wrap"><strong>'+esc(d.supplier||'Fornitore')+'</strong><span class="badge '+(d.status==='confirmed'?'ok':'req')+'">'+(d.status==='confirmed'?'Confermata':'Da verificare')+'</span></div><p>DDT '+esc(d.document_number||'—')+' · '+fmt(d.document_date)+'</p><div class="row" style="margin:10px 0"><span class="muted">Totale bolla</span><strong style="font-size:20px;color:#86d37b">'+ddtTotalLabel(d.id)+'</strong></div><div class="actions" style="justify-content:flex-start"><button class="btn alt jobOpenDdtDetail" data-id="'+esc(d.id)+'">Apri dettagli</button>'+(d.photo_path?'<button class="btn alt jobOpenDdtDetail" data-open-file="true" data-id="'+esc(d.id)+'">'+(ddtIsPdf(d.photo_path)?'Apri PDF':'Foto bolla')+'</button>':'')+(S.profile.role==='admin'?'<button class="btn danger deleteDeliveryDetail" data-id="'+d.id+'">Cancella</button>':'')+'</div></div>').join('')+'</div>':'<div class="empty">Nessuna bolla.</div>')+'</section>'+
   '<section class="section"><div class="panel-head"><h3>Documenti e foto</h3>'+(roleCanUpload?'<button class="btn" id="uploadJobFile">Carica documento</button>':'')+'</div><div id="jobFileUpload"></div>'+(jobFiles.length?'<div class="table"><table><tr><th>File</th><th>Categoria</th><th>Data</th><th></th></tr>'+jobFiles.map(f=>'<tr><td>'+esc(f.file_name)+'</td><td>'+esc(f.category||'Documento')+'</td><td>'+new Date(f.created_at).toLocaleDateString('it-IT')+'</td><td><button class="btn alt openStoredFile" data-path="'+esc(f.object_path)+'">Apri</button></td></tr>').join('')+'</table></div>':'<div class="empty">Nessun documento caricato.</div>')+'</section>'+
   (['admin','secretary'].includes(S.profile.role)?'<div class="actions" style="justify-content:flex-start"><button class="btn green" id="detailExport">Esporta PDF</button>'+(S.profile.role==='admin'?'<button class="btn green" id="detailCosts">Consuntivo economico</button>':'')+(S.profile.role==='admin'?'<button class="btn alt" id="detailArchive">Scarica archivio completo</button>'+(job.status!=='completed'?'<button class="btn danger" id="finishJob">Segna cantiere concluso</button>':'<button class="btn green" id="reopenJob">Rimetti in lavorazione</button>'):'')+(job.status!=='archived'?'<button class="btn danger" id="archiveJob">Elimina cantiere</button>':'')+'</div>':''));
   $('#modalBody').style.width='min(1100px,100%)';
   $('#closeJobDetail').onclick=closeModal;
   $('#sjNewReport').onclick=()=>{closeModal();newReport();if($('#rpJob'))$('#rpJob').value=jobId};
   $('#sjNewMaterial').onclick=()=>{closeModal();S.view='materials';render();if($('#matJob'))$('#matJob').value=jobId};
-  $('#sjNewDdt').onclick=()=>{closeModal();newDelivery()};
+  $('#sjNewDdt').onclick=()=>newDelivery(jobId);
   if($('#detailExport'))$('#detailExport').onclick=()=>{closeModal();exportJobModal(jobId)};
   if($('#detailCosts'))$('#detailCosts').onclick=()=>openJobCosts(jobId);
   if($('#detailArchive'))$('#detailArchive').onclick=async()=>{const b=$('#detailArchive');try{b.disabled=true;b.textContent='Preparazione archivio…';await exportJobArchive(jobId)}catch(e){alert('Impossibile creare l’archivio: '+e.message)}finally{if(b){b.disabled=false;b.textContent='Scarica archivio completo'}}};
   if($('#finishJob'))$('#finishJob').onclick=()=>finishJob(jobId);
   if($('#reopenJob'))$('#reopenJob').onclick=()=>reopenJob(jobId);
   if($('#archiveJob'))$('#archiveJob').onclick=()=>archiveJob(jobId);
-  document.querySelectorAll('.jobOpenDdtDetail').forEach(b=>b.onclick=()=>openDeliveryDetail(b.dataset.id));
+  document.querySelectorAll('.jobOpenDdtDetail').forEach(b=>b.onclick=()=>{openDeliveryDetail(b.dataset.id);if(b.dataset.openFile)$('#openDeliveryAttachment')?.click()});
   document.querySelectorAll('.deleteDeliveryDetail').forEach(b=>b.onclick=async()=>{closeModal();await deleteDelivery(b.dataset.id)});document.querySelectorAll('.openStoredFile').forEach(b=>b.onclick=async()=>{try{const{data,error}=await sb.storage.from('defimel-files').createSignedUrl(b.dataset.path,600);if(error)throw error;window.open(data.signedUrl,'_blank')}catch(e){alert('Impossibile aprire il documento: '+e.message)}});
   if($('#uploadJobFile'))$('#uploadJobFile').onclick=()=>{$('#jobFileUpload').innerHTML='<div class="notice"><label class="field">File<input id="jobFileInput" type="file"></label><label class="field">Categoria<select id="jobFileCategory"><option value="document">Documento</option><option value="photo">Foto</option><option value="schema">Schema / disegno</option><option value="certificazione">Certificazione</option><option value="altro">Altro</option></select></label><div id="jobFileError"></div><button class="btn green" id="saveJobFile">Carica</button></div>';$('#saveJobFile').onclick=async()=>{try{const file=$('#jobFileInput').files[0];if(!file)throw Error('Seleziona un file.');const path=S.profile.id+'/'+crypto.randomUUID()+'-'+file.name.replace(/[^a-z0-9._-]/gi,'_');const up=await sb.storage.from('defimel-files').upload(path,file);if(up.error)throw up.error;const{error}=await sb.from('job_files').insert({job_id:jobId,uploaded_by:S.profile.id,object_path:path,file_name:file.name,file_type:file.type||'',category:$('#jobFileCategory').value});if(error){await sb.storage.from('defimel-files').remove([path]);throw error;}await openJobDetail(jobId)}catch(e){showError($('#jobFileError'),e.message)}}}
 }
@@ -1126,7 +1126,28 @@ function ddtPriceDivisor(basis){const b=String(basis||'').trim().toUpperCase();i
 function ddtLineTotal(x){const saved=Number(x.line_total);if(Number.isFinite(saved)&&saved>0)return saved;const q=Number(x.qty||0),p=Number(x.unit_price);if(!Number.isFinite(p))return null;return q*p/ddtPriceDivisor(x.price_basis)}
 function euro(v){return Number(v||0).toLocaleString('it-IT',{style:'currency',currency:'EUR'})}
 function ddtTotal(id){return S.deliveryItems.filter(x=>x.delivery_note_id===id).reduce((s,x)=>{const v=ddtLineTotal(x);return s+(v==null?0:v)},0)}
-function openDeliveryDetail(id){const d=S.delivery.find(x=>x.id===id);if(!d)return;const items=S.deliveryItems.filter(x=>x.delivery_note_id===id);const total=items.reduce((s,x)=>s+(ddtLineTotal(x)||0),0);openModal('<div class="row" style="align-items:flex-start"><div><span class="ey">BOLLA / DDT</span><h2 style="margin:5px 0">'+esc(d.supplier||'Fornitore non indicato')+'</h2><div class="muted">N. '+esc(d.document_number||'—')+' · '+fmt(d.document_date)+'</div></div><button class="btn alt" id="closeDeliveryDetail">Chiudi</button></div><div class="stats" style="margin:18px 0"><div class="stat"><span>Totale bolla</span><strong>'+euro(total)+'</strong></div><div class="stat"><span>Righe materiale</span><strong>'+items.length+'</strong></div></div><section class="section"><h3>Materiali</h3>'+(items.length?'<div class="table"><table><tr><th>Codice</th><th>Materiale</th><th>Q.tà</th><th>Prezzo</th><th>Moltiplicatore</th><th>Totale</th></tr>'+items.map(x=>{const lt=ddtLineTotal(x);return '<tr><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name||'')+'</td><td>'+Number(x.qty||0)+' '+esc(x.unit||'')+'</td><td>'+(x.unit_price==null?'—':euro(x.unit_price))+'</td><td>'+esc(x.price_basis||'—')+'</td><td><b>'+(lt==null?'—':euro(lt))+'</b></td></tr>'}).join('')+'</table></div>':'<div class="empty">Nessun materiale registrato.</div>')+'</section>'+(d.photo_path?'<div class="actions" style="justify-content:flex-start"><button class="btn alt" id="openDeliveryPhoto">Apri foto bolla</button></div>':'') );$('#closeDeliveryDetail').onclick=closeModal;if($('#openDeliveryPhoto'))$('#openDeliveryPhoto').onclick=async()=>{const w=window.open('about:blank','_blank');try{const{data,error}=await sb.storage.from('defimel-files').createSignedUrl(d.photo_path,600);if(error)throw error;if(w){w.location.href=data.signedUrl}else{location.href=data.signedUrl}}catch(e){if(w)w.close();alert('Impossibile aprire la foto: '+e.message)}}}
+function openDeliveryDetail(id) {
+  const d = S.delivery.find(note => note.id === id);
+  if (!d) return;
+  const items = S.deliveryItems.filter(item => item.delivery_note_id === id);
+  openModal('<div class="row"><div><span class="ey">BOLLA / DDT</span><h2>' +
+    esc(d.supplier || 'Fornitore non indicato') + '</h2><p>N. ' + esc(d.document_number || '—') + ' · ' + fmt(d.document_date) +
+    '</p></div><button class="btn alt" id="closeDeliveryDetail">Chiudi</button></div>' +
+    '<div class="stats" style="margin:18px 0"><div class="stat"><span>Totale bolla</span><strong>' +
+    ddtTotalLabel(id) + '</strong></div><div class="stat"><span>Righe materiale</span><strong>' + items.length + '</strong></div></div>' +
+    (d.photo_path ? '<div class="actions" style="justify-content:flex-start"><button class="btn alt" id="openDeliveryAttachment">' +
+      (ddtIsPdf(d.photo_path) ? 'Apri PDF' : 'Apri foto bolla') + '</button></div><div id="deliveryPreview" aria-live="polite"></div>' : '') +
+    '<section class="section"><h3>Materiali</h3>' + (items.length ?
+      '<div class="table"><table><tr><th>Codice</th><th>Materiale</th><th>Q.tà</th><th>Prezzo</th><th>Moltiplicatore</th><th>Totale</th></tr>' +
+      items.map(item => {
+        const amount = ddtLineTotal(item);
+        return '<tr><td>' + esc(item.code || '—') + '</td><td>' + esc(item.name || '') + '</td><td>' +
+          Number(item.qty || 0) + ' ' + esc(item.unit || '') + '</td><td>' + (item.unit_price == null ? '—' : euro(item.unit_price)) +
+          '</td><td>' + esc(item.price_basis || '—') + '</td><td><b>' + (amount == null ? '—' : euro(amount)) + '</b></td></tr>';
+      }).join('') + '</table></div>' : '<div class="empty">Nessun materiale registrato.</div>') + '</section>');
+  $('#closeDeliveryDetail').onclick = closeModal;
+  bindDdtAttachment($('#openDeliveryAttachment'), $('#deliveryPreview'), d.photo_path);
+}
 function delivery(){
  const admin=S.profile.role==='admin',secretary=S.profile.role==='secretary',items=S.delivery.slice().sort((a,b)=>String(b.document_date||b.created_at||'').localeCompare(String(a.document_date||a.created_at||'')));
  $('#view').innerHTML=head('DOCUMENTI','Bolle / DDT','Trova una bolla e controlla i materiali.','<button class="btn green" id="newDelivery">Inserisci bolla</button>')+
@@ -1134,7 +1155,7 @@ function delivery(){
  let pendingOnly=false;
  function draw(){const q=$('#ddtSearch').value.trim().toLowerCase();const rows=items.filter(x=>(!pendingOnly||x.status==='pending_review')&&(!q||[jobName(x.job_id),x.supplier,x.document_number].some(t=>String(t||'').toLowerCase().includes(q))));
  $('#ddtPending').classList.toggle('green',pendingOnly);$('#ddtAll').classList.toggle('green',!pendingOnly);
- $('#ddtCards').innerHTML=rows.length?rows.map(x=>'<div class="item sj-ddt-card"><div class="row"><b>'+esc(x.supplier||'Fornitore')+'</b><span class="badge '+(x.status==='confirmed'?'ok':'req')+'">'+(x.status==='confirmed'?'Confermata':'Da verificare')+'</span></div><p>'+esc(jobName(x.job_id))+' · DDT '+esc(x.document_number||'—')+'</p><small class="muted">'+fmt(x.document_date)+' · '+euro(ddtTotal(x.id))+'</small><div class="actions" style="justify-content:flex-start"><button class="btn alt openDeliveryDetail" data-id="'+esc(x.id)+'">Apri dettagli</button>'+(admin&&x.status==='pending_review'?'<button class="btn green confirmDelivery" data-id="'+esc(x.id)+'">Conferma</button>':'')+(admin?'<button class="btn danger deleteDelivery" data-id="'+esc(x.id)+'">Elimina</button>':'')+'</div></div>').join(''):'<div class="empty">Nessuna bolla trovata.</div>';
+ $('#ddtCards').innerHTML=rows.length?rows.map(x=>'<div class="item sj-ddt-card"><div class="row"><b>'+esc(x.supplier||'Fornitore')+'</b><span class="badge '+(x.status==='confirmed'?'ok':'req')+'">'+(x.status==='confirmed'?'Confermata':'Da verificare')+'</span></div><p>'+esc(jobName(x.job_id))+' · DDT '+esc(x.document_number||'—')+'</p><small class="muted">'+fmt(x.document_date)+' · '+ddtTotalLabel(x.id)+'</small><div class="actions" style="justify-content:flex-start"><button class="btn alt openDeliveryDetail" data-id="'+esc(x.id)+'">Apri dettagli</button>'+(admin&&x.status==='pending_review'?'<button class="btn green confirmDelivery" data-id="'+esc(x.id)+'">Conferma</button>':'')+(admin?'<button class="btn danger deleteDelivery" data-id="'+esc(x.id)+'">Elimina</button>':'')+'</div></div>').join(''):'<div class="empty">Nessuna bolla trovata.</div>';
  document.querySelectorAll('.openDeliveryDetail').forEach(el=>el.onclick=()=>openDeliveryDetail(el.dataset.id));
  document.querySelectorAll('.confirmDelivery').forEach(el=>el.onclick=()=>confirmDelivery(el.dataset.id));
  document.querySelectorAll('.deleteDelivery').forEach(el=>el.onclick=()=>deleteDelivery(el.dataset.id));
@@ -1203,9 +1224,273 @@ async function readKnownSupplierColumns(file,supplier){
 }
 
 function parseOCR(text){const ev=parseElettroveneta(text);if(ev&&ev.rows.length)return ev.rows;const ma=parseMarchiol(text);if(ma&&ma.rows.length)return ma.rows;const so=parseSonepar(text);if(so&&so.rows.length)return so.rows;const out=[];for(let s of text.split(/\n/)){s=s.trim();if(!s||/totale|firma|imponibile|iva/i.test(s))continue;let m=s.match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s+(PZ|NR|MT|M|KG|LT|L|CF|CONF|ROT|CAD)\b/i);if(m)out.push({name:m[1],qty:Number(m[2].replace(',','.')),unit:m[3].toLowerCase().replace('mt','m').replace('nr','pz'),unit_price:null})}return out.slice(0,60)}
-function newDelivery(){openModal('<h2>Fotografa bolla / DDT</h2><div class="notice">La lettura AI estrae automaticamente dati e righe del DDT. Controlla sempre i risultati prima di salvare.</div><label class="field">Cantiere<select id="ddtJob">'+S.jobs.filter(x=>x.status!=='archived'&&x.status!=='completed').map(x=>'<option value="'+x.id+'">'+esc(x.name)+'</option>').join('')+'</select></label><label class="field">Foto della bolla<input id="ddtPhoto" type="file" accept="image/*" capture="environment"></label><div class="form-grid"><label class="field">Fornitore<select id="ddtSupplier"><option value="">Riconosci automaticamente</option><option value="Elettroveneta">Elettroveneta</option><option value="Marchiol">Marchiol</option><option value="Sonepar">Sonepar</option><option value="Altro">Altro</option></select></label><label class="field">Numero DDT<input id="ddtNumber"></label><label class="field">Data<input id="ddtDate" type="date" value="'+today()+'"></label></div><div id="ocrStatus"></div><div id="ocrRows"></div><div id="ddtError"></div><div class="actions"><button class="btn alt" id="cancel">Annulla</button><button class="btn alt" id="readPhoto">Leggi con AI</button><button class="btn green" id="saveDdt" disabled>Salva bolla</button></div>');let raw='';$('#cancel').onclick=closeModal;$('#readPhoto').onclick=async()=>{const f=$('#ddtPhoto').files[0];if(!f)return showError($('#ddtError'),'Scatta o seleziona una foto.');$('#ocrStatus').innerHTML='<div class="notice">Lettura AI della bolla in corso…</div>';$('#readPhoto').disabled=true;try{const tmp=S.profile.id+'/ai-temp/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-z0-9._-]/gi,'_');const up=await sb.storage.from('defimel-files').upload(tmp,f);if(up.error)throw up.error;let ai=null;try{const res=await sb.functions.invoke('defimel-ddt-ai',{body:{path:tmp}});if(res.error)throw res.error;if(res.data?.error)throw Error(res.data.message||res.data.error);ai=res.data}finally{await sb.storage.from('defimel-files').remove([tmp])}const rows=(ai?.items||[]).map(x=>({code:x.code||'',name:x.description||'',qty:Number(x.quantity||0),unit:x.unit||'pz',unit_price:Number(x.unit_price||0)||null,price_basis:x.price_basis||'',line_total:Number(x.line_total||0)||null})).filter(x=>x.name&&x.qty>0);if(ai?.supplier){const s=String(ai.supplier).toLowerCase();$('#ddtSupplier').value=s.includes('elettroveneta')?'Elettroveneta':s.includes('marchiol')?'Marchiol':s.includes('sonepar')?'Sonepar':'Altro';}if(ai?.document_number)$('#ddtNumber').value=ai.document_number;if(ai?.document_date)$('#ddtDate').value=ai.document_date;raw=JSON.stringify(ai||{});if(!rows.length)throw Error('Nessuna riga articolo riconosciuta');$('#ocrRows').innerHTML=rows.map(x=>'<div class="ocr-row"><input class="ocrCode" placeholder="Codice" value="'+esc(x.code||'')+'"><input class="ocrName" placeholder="Materiale" value="'+esc(x.name)+'"><input class="ocrQty" type="number" step=".001" value="'+x.qty+'"><input class="ocrUnit" value="'+esc(x.unit)+'"><input class="ocrPrice" type="number" step=".00001" placeholder="Prezzo" value="'+(x.unit_price??'')+'"><input class="ocrBasis" placeholder="x 1.000 / /C" value="'+esc(x.price_basis||'')+'"><input class="ocrLineTotal" type="number" step=".01" placeholder="Importo" value="'+(x.line_total??'')+'"><button class="btn danger removeOcr" type="button">×</button></div>').join('');document.querySelectorAll('.removeOcr').forEach(b=>b.onclick=()=>b.parentElement.remove());$('#ocrStatus').innerHTML='<div class="notice"><b>'+rows.length+' righe lette con AI.</b> Controllale prima di salvare.</div>';$('#saveDdt').disabled=false}catch(e){$('#ocrStatus').innerHTML='<div class="error">Lettura AI non disponibile: '+esc(e.message||'errore')+'.</div>';$('#saveDdt').disabled=true}finally{$('#readPhoto').disabled=false}};$('#saveDdt').onclick=async()=>{const btn=$('#saveDdt'),f=$('#ddtPhoto').files[0],rows=[...document.querySelectorAll('.ocr-row')].map(r=>({code:(r.querySelector('.ocrCode')?.value||'').trim(),name:r.querySelector('.ocrName').value.trim(),qty:Number(r.querySelector('.ocrQty').value),unit:r.querySelector('.ocrUnit').value||'pz',unit_price:r.querySelector('.ocrPrice')?.value?Number(r.querySelector('.ocrPrice').value):null,price_basis:(r.querySelector('.ocrBasis')?.value||'').trim(),line_total:r.querySelector('.ocrLineTotal')?.value?Number(r.querySelector('.ocrLineTotal').value):null})).filter(x=>x.name&&x.qty>0);if(!f||!rows.length)return showError($('#ddtError'),'Foto e materiali sono obbligatori.');const jobId=$('#ddtJob').value,docNo=$('#ddtNumber').value.trim(),docDate=$('#ddtDate').value,supplier=$('#ddtSupplier').value;btn.disabled=true;btn.textContent='Salvataggio…';showError($('#ddtError'),'');try{if(!docNo)throw Error('Inserisci il numero della bolla.');const{data:existing,error:findErr}=await sb.from('delivery_notes').select('id').ilike('document_number',docNo).limit(1);if(findErr)throw findErr;if(existing?.length)throw Error('Bolla già inserita');const path=S.profile.id+'/'+crypto.randomUUID()+'-'+f.name.replace(/[^a-z0-9._-]/gi,'_');const up=await sb.storage.from('defimel-files').upload(path,f);if(up.error)throw up.error;const{data:n,error}=await sb.from('delivery_notes').insert({job_id:jobId,uploaded_by:S.profile.id,supplier,document_number:docNo,document_date:docDate,photo_path:path,raw_ocr_text:raw,status:'pending_review'}).select('id').single();if(error)throw error;const{error:itemErr}=await sb.from('delivery_note_items').insert(rows.map(x=>({...x,delivery_note_id:n.id})));if(itemErr)throw itemErr;closeModal();await refresh()}catch(e){if(docNo&&e.message!=='Bolla già inserita'){try{const{data:existing}=await sb.from('delivery_notes').select('id').ilike('document_number',docNo).limit(1);if(existing?.length){showError($('#ddtError'),'Bolla già inserita');return}}catch(_){}}showError($('#ddtError'),e.message==='Load failed'?'Connessione momentaneamente instabile. Riprova tra qualche secondo.':e.message)}finally{if(btn?.isConnected){btn.disabled=false;btn.textContent='Salva bolla'}}}}
+function ddtIsPdf(path) {
+  return /\.pdf$/i.test(path);
+}
+
+function ddtTotalLabel(id) {
+  const priced = S.deliveryItems.some(item => item.delivery_note_id === id &&
+    (item.line_total != null || item.unit_price != null));
+  return priced ? euro(ddtTotal(id)) : '—';
+}
+
+function bindDdtAttachment(button, preview, path) {
+  if (!button) return;
+  button.onclick = async () => {
+    const pdf = ddtIsPdf(path);
+    const tab = pdf ? window.open('about:blank', '_blank') : null;
+    if (tab) tab.opener = null;
+    button.disabled = true;
+    preview.textContent = 'Caricamento documento…';
+    try {
+      const {data, error} = await sb.storage.from('defimel-files').createSignedUrl(path, 600);
+      if (error) throw error;
+      const link = document.createElement('a');
+      link.href = data.signedUrl;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.className = 'btn alt';
+      link.textContent = pdf ? 'Apri il PDF originale' : 'Apri la foto originale';
+      preview.replaceChildren(link);
+      if (pdf) {
+        if (tab) tab.location.href = data.signedUrl;
+      } else {
+        const image = document.createElement('img');
+        image.src = data.signedUrl;
+        image.alt = 'Foto della bolla';
+        image.style.cssText = 'display:block;max-width:100%;max-height:65vh;object-fit:contain;margin:12px auto';
+        image.onerror = () => image.remove();
+        preview.append(image);
+      }
+      if (preview.isConnected) preview.scrollIntoView({block:'nearest'});
+    } catch (e) {
+      tab?.close();
+      showError(preview, 'Impossibile aprire il documento: ' + e.message);
+    } finally {
+      button.disabled = false;
+    }
+  };
+}
+
+const DDT_FILE_LIMIT = 10 * 1024 * 1024;
+const DDT_IMAGE_TYPES = {'image/jpeg':'jpg', 'image/png':'png', 'image/webp':'webp'};
+
+async function validateDdtFile(file) {
+  if (!file) throw Error('Seleziona un PDF o una foto.');
+  if (!file.size || file.size > DDT_FILE_LIMIT) throw Error('Il file deve avere una dimensione compresa tra 1 byte e 10 MB.');
+  if (file.type === 'application/pdf' || ddtIsPdf(file.name)) {
+    if (!(await file.slice(0, 5).text()).startsWith('%PDF-')) throw Error('Seleziona un file PDF valido.');
+    return {contentType:'application/pdf', extension:'pdf'};
+  }
+  const extension = DDT_IMAGE_TYPES[file.type];
+  if (!extension) throw Error('Formati supportati: PDF, JPG, PNG e WebP.');
+  return {contentType:file.type, extension};
+}
+
+function addDdtRow(container, row = {}) {
+  const line = document.createElement('div');
+  line.className = 'item ddt-material-row';
+  line.dataset.id = crypto.randomUUID();
+  line.innerHTML = '<div class="form-grid">' +
+    '<label class="field">Materiale<input class="ocrName" required value="' + esc(row.name ?? '') + '"></label>' +
+    '<label class="field">Codice<input class="ocrCode" value="' + esc(row.code ?? '') + '"></label>' +
+    '<label class="field">Quantità<input class="ocrQty" type="number" min=".001" step="any" required value="' + esc(row.qty ?? 1) + '"></label>' +
+    '<label class="field">Unità<input class="ocrUnit" value="' + esc(row.unit || 'pz') + '"></label>' +
+    '<label class="field">Prezzo unitario €<input class="ocrPrice" type="number" step="any" value="' + esc(row.unit_price ?? '') + '"></label>' +
+    '<label class="field">Base prezzo<input class="ocrBasis" placeholder="Es. /C" value="' + esc(row.price_basis ?? '') + '"></label>' +
+    '<label class="field">Importo riga €<input class="ocrLineTotal" type="number" step="any" value="' + esc(row.line_total ?? '') + '"></label>' +
+    '</div><button class="btn alt" type="button">Rimuovi riga</button>';
+  line.querySelector('button').onclick = () => line.remove();
+  container.append(line);
+  return line;
+}
+
+function readDdtRows(container, noteId) {
+  const rows = [...container.children].map(line => {
+    const value = selector => line.querySelector(selector).value.trim();
+    const decimal = selector => value(selector) === '' ? null : Number(value(selector));
+    return {
+      id:line.dataset.id, delivery_note_id:noteId, name:value('.ocrName'), code:value('.ocrCode'),
+      qty:decimal('.ocrQty'), unit:value('.ocrUnit') || 'pz', unit_price:decimal('.ocrPrice'),
+      price_basis:value('.ocrBasis'), line_total:decimal('.ocrLineTotal')
+    };
+  });
+  if (rows.some(row => !row.name || !(row.qty > 0) || !Number.isFinite(row.qty))) {
+    throw Error('Per ogni riga inserisci materiale e quantità, oppure rimuovila.');
+  }
+  return rows;
+}
+
+function newDelivery(preselectedJob) {
+  const jobs = S.jobs.filter(job => job.status !== 'archived' && job.status !== 'completed');
+  openModal('<form id="ddtForm"><h2>Inserisci bolla / DDT</h2>' +
+    '<label class="field">Cantiere<select id="ddtJob" required><option value="">Seleziona cantiere</option>' +
+    jobs.map(job => '<option value="' + esc(job.id) + '">' + esc(job.name) + '</option>').join('') + '</select></label>' +
+    '<div class="form-grid">' +
+    '<label class="field">Carica PDF o foto<input id="ddtPhoto" type="file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"></label>' +
+    '<label class="field">Scatta foto<input id="ddtCamera" type="file" accept="image/*" capture="environment"></label></div>' +
+    '<div class="form-grid"><label class="field">Fornitore<input id="ddtSupplier" list="ddtSuppliers" placeholder="Es. Elettroveneta">' +
+    '<datalist id="ddtSuppliers"><option value="Elettroveneta"></option><option value="Marchiol"></option><option value="Sonepar"></option></datalist></label>' +
+    '<label class="field">Numero DDT<input id="ddtNumber" required></label>' +
+    '<label class="field">Data<input id="ddtDate" type="date" value="' + today() + '" required></label></div>' +
+    '<div id="ocrStatus" class="muted" aria-live="polite">Le righe dei materiali sono facoltative per i PDF.</div>' +
+    '<div id="ocrRows" class="list"></div><div id="ddtError" role="alert"></div>' +
+    '<div class="actions"><button class="btn alt" id="cancel" type="button">Annulla</button>' +
+    '<button class="btn alt" id="manualDdt" type="button">Aggiungi riga</button>' +
+    '<button class="btn alt" id="readPhoto" type="button" disabled>Leggi foto con AI</button>' +
+    '<button class="btn green" id="saveDdt" type="submit">Salva bolla</button></div></form>');
+
+  const form = $('#ddtForm'), fileInput = $('#ddtPhoto'), camera = $('#ddtCamera');
+  const job = $('#ddtJob'), supplier = $('#ddtSupplier'), number = $('#ddtNumber'), date = $('#ddtDate');
+  const read = $('#readPhoto'), save = $('#saveDdt'), cancel = $('#cancel');
+  const lines = $('#ocrRows'), message = $('#ddtError'), status = $('#ocrStatus');
+  const storage = sb.storage.from('defimel-files'), actorId = S.profile.id, noteId = crypto.randomUUID();
+  const activeFile = () => fileInput.files[0] || camera.files[0];
+  let ocrText = '', draft = null;
+  let busy = false;
+
+  if (typeof preselectedJob === 'string') job.value = preselectedJob;
+  else if (jobs.length === 1) job.value = jobs[0].id;
+  function updateControls() {
+    const file = activeFile();
+    const locked = busy || draft !== null;
+    for (const control of [fileInput, camera, job, supplier, number, date, $('#manualDdt'), ...lines.querySelectorAll('input,button')]) {
+      control.disabled = locked;
+    }
+    read.disabled = locked || !file || !DDT_IMAGE_TYPES[file.type];
+    save.disabled = busy;
+    cancel.disabled = busy;
+  }
+  function attachmentChanged(input, alternate) {
+    if (input.files.length) alternate.value = '';
+    ocrText = '';
+    updateControls();
+  }
+  fileInput.onchange = () => attachmentChanged(fileInput, camera);
+  camera.onchange = () => attachmentChanged(camera, fileInput);
+  cancel.onclick = closeModal;
+  $('#manualDdt').onclick = () => addDdtRow(lines).querySelector('.ocrName').focus();
+  read.onclick = async () => {
+    if (busy) return;
+    const file = activeFile();
+    if (lines.children.length && !confirm('Sostituire le righe attuali con quelle lette dalla foto?')) return;
+    busy = true;
+    updateControls();
+    showError(message, '');
+    status.textContent = 'Lettura della foto in corso…';
+    try {
+      const {contentType, extension} = await validateDdtFile(file);
+      if (extension === 'pdf') throw Error('Seleziona una foto per la lettura AI.');
+      const tempPath = actorId + '/ai-temp/' + crypto.randomUUID() + '.' + extension;
+      const upload = await storage.upload(tempPath, file, {contentType});
+      if (upload.error) throw upload.error;
+      let ai;
+      try {
+        const {data, error} = await sb.functions.invoke('defimel-ddt-ai', {body:{path:tempPath}});
+        if (error || data?.error) throw Error(data?.message || error?.message || data.error);
+        ai = data;
+      } finally {
+        await storage.remove([tempPath]);
+      }
+      if (ai?.supplier) supplier.value = ai.supplier;
+      if (ai?.document_number) number.value = ai.document_number;
+      if (ai?.document_date) date.value = ai.document_date;
+      const rows = (ai?.items || []).filter(item => item.description && Number(item.quantity) > 0).map(item => ({
+        name:item.description, code:item.code, qty:Number(item.quantity), unit:item.unit,
+        unit_price:item.unit_price, price_basis:item.price_basis, line_total:item.line_total
+      }));
+      if (!rows.length) throw Error('Nessuna riga articolo riconosciuta.');
+      lines.replaceChildren();
+      rows.forEach(row => addDdtRow(lines, row));
+      ocrText = JSON.stringify(ai);
+      status.textContent = rows.length + ' righe lette. Controlla i dati prima di salvare.';
+    } catch (e) {
+      showError(message, e.message);
+      status.textContent = 'Puoi aggiungere le righe a mano.';
+    } finally {
+      busy = false;
+      updateControls();
+    }
+  };
+
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    updateControls();
+    save.textContent = 'Salvataggio…';
+    showError(message, '');
+    try {
+      if (!draft) {
+        const file = activeFile();
+        const {contentType, extension} = await validateDdtFile(file);
+        const docNo = number.value.trim();
+        if (!job.value || !date.value || !docNo) throw Error('Indica cantiere, data e numero DDT.');
+        const rows = readDdtRows(lines, noteId);
+        if (extension !== 'pdf' && !rows.length) throw Error('Leggi la foto con AI o aggiungi almeno una riga di materiale.');
+        const duplicatePattern = docNo.replace(/[\\%_]/g, '\\$&');
+        const {data:existing, error} = await sb.from('delivery_notes').select('id').ilike('document_number', duplicatePattern).limit(1);
+        if (error) throw error;
+        if (existing?.length) throw Error('Bolla già inserita.');
+        const stem = file.name.replace(/\.[^.]*$/, '').replace(/[^a-z0-9._-]/gi, '_').slice(0, 90);
+        const path = actorId + '/' + noteId + '-' + (stem || 'DDT') + '.' + extension;
+        draft = {file, contentType, path, rows, record:{
+          id:noteId, job_id:job.value, uploaded_by:actorId, supplier:supplier.value.trim(),
+          document_number:docNo, document_date:date.value, photo_path:path,
+          raw_ocr_text:ocrText, status:'pending_review'
+        }};
+      }
+      if (!draft.uploaded) {
+        const {error} = await storage.upload(draft.path, draft.file, {contentType:draft.contentType});
+        if (error && Number(error.statusCode ?? error.status) !== 409) {
+          if (!isNetworkError(error)) draft = null;
+          throw error;
+        }
+        draft.uploaded = true;
+      }
+      if (!draft.recorded) {
+        const {error} = await sb.from('delivery_notes').insert(draft.record);
+        if (error?.code === '23505') {
+          const found = await sb.from('delivery_notes').select('photo_path').eq('id', noteId).maybeSingle();
+          if (found.error) throw found.error;
+          if (found.data?.photo_path !== draft.path) throw error;
+        } else if (error) {
+          if (error.code && !isNetworkError(error)) {
+            await storage.remove([draft.path]);
+            draft = null;
+          }
+          throw error;
+        }
+        draft.recorded = true;
+      }
+      if (draft.rows.length) {
+        const {error} = await sb.from('delivery_note_items').insert(draft.rows);
+        if (error?.code === '23505') {
+          const found = await sb.from('delivery_note_items').select('id').eq('delivery_note_id', noteId);
+          if (found.error) throw found.error;
+          const savedIds = new Set((found.data || []).map(item => item.id));
+          if (!draft.rows.every(item => savedIds.has(item.id))) throw error;
+        } else if (error) {
+          throw error;
+        }
+      }
+      closeModal();
+      refresh().catch(e => console.error(e.message));
+    } catch (e) {
+      const prefix = draft?.recorded ? 'Documento salvato. Riprova per registrare le righe. ' : '';
+      showError(message, prefix + e.message);
+    } finally {
+      busy = false;
+      if (form.isConnected) {
+        save.textContent = 'Salva bolla';
+        updateControls();
+      }
+    }
+  };
+  updateControls();
+}
 async function deleteDelivery(id){if(S.profile.role!=='admin')return;const d=S.delivery.find(x=>x.id===id);if(!d)return;if(!confirm('Vuoi cancellare definitivamente la bolla '+(d.document_number||'')+' di '+(d.supplier||'')+'?'))return;try{if(d.photo_path){const rm=await sb.storage.from('defimel-files').remove([d.photo_path]);if(rm.error)throw rm.error}const{error}=await sb.from('delivery_notes').delete().eq('id',id);if(error)throw error;await refresh()}catch(e){alert('Impossibile cancellare la bolla: '+e.message)}}
-async function confirmDelivery(id){const d=S.delivery.find(x=>x.id===id);const{data:items}=await sb.from('delivery_note_items').select('*').eq('delivery_note_id',id);if(!confirm('Confermare questa bolla e registrare il materiale ricevuto?'))return;for(const x of items||[]){const m=S.materials.find(y=>y.job_id===d.job_id&&['requested','ordered'].includes(y.status)&&y.name.trim().toLowerCase()===x.name.trim().toLowerCase()&&y.unit.trim().toLowerCase()===x.unit.trim().toLowerCase());if(m)await sb.from('material_requests').update({status:'received',received_at:new Date().toISOString(),supplier:d.supplier}).eq('id',m.id);else await sb.from('material_requests').insert({job_id:d.job_id,requested_by:S.profile.id,name:x.name,qty:x.qty,unit:x.unit,status:'received',received_at:new Date().toISOString(),supplier:d.supplier,note:'Bolla '+d.document_number})}await sb.from('delivery_notes').update({status:'confirmed',confirmed_by:S.profile.id,confirmed_at:new Date().toISOString()}).eq('id',id);refresh()}
+async function confirmDelivery(id){const d=S.delivery.find(x=>x.id===id);const{data:items}=await sb.from('delivery_note_items').select('*').eq('delivery_note_id',id);if(!confirm(items?.length?'Confermare questa bolla e registrare il materiale ricevuto?':'Confermare questa bolla?'))return;for(const x of items||[]){const m=S.materials.find(y=>y.job_id===d.job_id&&['requested','ordered'].includes(y.status)&&y.name.trim().toLowerCase()===x.name.trim().toLowerCase()&&y.unit.trim().toLowerCase()===x.unit.trim().toLowerCase());if(m)await sb.from('material_requests').update({status:'received',received_at:new Date().toISOString(),supplier:d.supplier}).eq('id',m.id);else await sb.from('material_requests').insert({job_id:d.job_id,requested_by:S.profile.id,name:x.name,qty:x.qty,unit:x.unit,status:'received',received_at:new Date().toISOString(),supplier:d.supplier,note:'Bolla '+d.document_number})}await sb.from('delivery_notes').update({status:'confirmed',confirmed_by:S.profile.id,confirmed_at:new Date().toISOString()}).eq('id',id);refresh()}
 
 let smallJobsRequest = 0;
 async function smallJobs(){
