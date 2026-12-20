@@ -1,0 +1,79 @@
+/* Solo il modulo di richiesta e i riepiloghi della seconda casa. */
+#request {max-width:760px}
+#request .back {border:0;background:transparent;padding:0}
+#request .sectionHead p {line-height:1.45}
+#requestForm {padding:clamp(16px,3vw,26px)}
+#requestForm :is(label,legend) {font-size:14px;font-weight:700;line-height:1.4;padding:0}
+#requestForm :is(input,textarea,select) {border-radius:13px;font-size:16px;min-width:0;min-height:44px;margin:6px 0 15px;padding:11px 12px;background:white}
+#requestForm textarea {min-height:84px;resize:vertical;line-height:1.4}
+#requestForm :is(input,select,textarea,button):focus-visible,.sh-summary summary:focus-visible {outline:3px solid #228560;outline-offset:3px}
+#requestForm :is(input,select,textarea,button,label) {scroll-margin-block:110px}
+#requestForm [hidden] {display:none!important}
+#requestForm fieldset {border:0;padding:0;margin:0;min-inline-size:0}
+#requestForm :is(input[type=checkbox],input[type=radio]) {accent-color:var(--g);width:19px;height:19px;min-height:0;flex:none;margin:0;padding:0;cursor:pointer}
+#requestForm .sh-check {display:flex;align-items:center;gap:10px;font-weight:500;cursor:pointer;min-height:34px}
+.sh-place,.sh-contact,.sh-extra,.sh-time,.sh-choice {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:center}
+.sh-place {grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+.sh-panel,.sh-summary {border:1px solid #b9daca;border-radius:20px;margin:15px 0 10px;color:#163f30;background:#eff8f2;overflow-wrap:anywhere;line-height:1.45}
+#requestForm .sh-switch {display:flex;align-items:center;gap:12px;padding:17px;cursor:pointer}
+.sh-icon {display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:12px;background:#d7eee0;color:var(--gd)}
+.sh-switch strong,.sh-summary h3 {display:block;font-size:18px;letter-spacing:-.3px}
+.sh-switch small,#accessNote {display:block;font-size:14px;font-weight:400;color:#456658;margin-top:3px}
+#requestForm #secondHome {appearance:none;-webkit-appearance:none;display:flex;align-items:center;background:#87988e;border:none;width:46px;height:27px;border-radius:20px;padding:3px;margin-left:auto}
+#requestForm #secondHome:checked {background:var(--g)}
+#secondHome:before {content:"";width:21px;height:21px;border-radius:50%;background:white;box-shadow:0 1px 3px #18372833}
+#secondHome:checked:before {transform:translateX(19px)}
+#requestForm #awayFields {border-top:1px solid #cee4d6;margin:0 17px;padding:16px 0 0}
+#requestForm .sh-sr,#requestForm .sh-choice input {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sh-hint {margin:0 0 16px;font-size:14px;color:#425f50;line-height:1.45}
+.sh-choice {grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:9px 0 18px;align-items:stretch}
+.sh-choice span {display:flex;justify-content:center;align-items:center;color:#305343;min-height:44px;height:100%;padding:8px 5px;text-align:center;background:#fff;border:1px solid #c9ded1;border-radius:12px;cursor:pointer}
+.sh-choice :checked+span {background:var(--gd);color:white;border-color:var(--gd)}
+.sh-choice :focus-visible+span {outline:3px solid #228560;outline-offset:2px}
+#requestForm .sh-slot {margin-bottom:16px}
+.sh-time {grid-template-columns:1.5fr 1fr 1fr;margin-top:7px}
+#requestForm .sh-time input {margin-bottom:5px}
+#requestForm .sh-time label,.sh-extra span {font-weight:400}
+#requestForm input:is([type=date],[type=time]) {appearance:none;-webkit-appearance:none;display:block;width:100%;text-align:left}
+#accessNote {margin:-5px 0 15px}
+.sh-private {background:white;border:1px solid #d5e5db;border-radius:15px;padding:15px 15px 0;margin:5px 0 17px}
+.sh-private strong,.sh-lock,.sh-title {display:flex;align-items:center;gap:7px}
+.sh-private p,.sh-lock {font-size:13px;color:#475f53;line-height:1.45;margin:6px 0 14px}
+.sh-private svg,.sh-lock svg {width:17px;height:17px;flex:none}
+#requestForm :disabled.btn {opacity:.65;cursor:progress}
+#reqmsg p {font-size:15px;line-height:1.4;margin:16px 0 4px}
+.sh-summary {padding:16px 18px;font-size:15px}
+.sh-summary h3 {margin:0}
+.sh-title {gap:10px}
+.sh-summary dl {margin:14px 0 0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 16px}
+.sh-summary dt {color:#456658}
+.sh-summary dd {margin:0;font-weight:600}
+.sh-summary .sh-lock,.sh-summary details {border-top:1px solid #cfe4d6;margin:14px 0 0;padding-top:12px}
+.sh-summary summary {cursor:pointer;font-weight:700;color:var(--gd)}
+.sh-warn {font-size:14px;color:#804600}
+@media(max-width:600px) {
+  #requestForm .sh-switch {padding:14px;gap:9px}
+  #requestForm #awayFields {margin:0 13px}
+  #requestForm .sh-switch small {font-size:13px}
+  .sh-time {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}
+  .sh-time>div:first-child {grid-column:1/-1}
+  .sh-extra,.sh-contact {grid-template-columns:1fr}
+  .sh-extra .sh-check {margin-bottom:10px}
+  .sh-choice {gap:5px}
+  .sh-choice span {font-size:13px}
+  .sh-summary {padding:15px}
+  .sh-summary dl {grid-template-columns:1fr;gap:2px}
+  .sh-summary dt {font-size:13px}
+  .sh-summary dd+dt {margin-top:7px}
+  .sh-private {padding:12px 12px 0}
+  .sh-place {grid-template-columns:minmax(0,1.5fr) minmax(106px,1fr);gap:9px}
+}
+@media(max-width:360px) {
+  .sh-switch .sh-icon {display:none}
+  .sh-choice {grid-template-columns:1fr}
+}
+@media(forced-colors:active) {
+  #requestForm #secondHome {appearance:auto}
+  #secondHome:before {content:none}
+  .sh-choice :checked+span {outline:3px solid Highlight}
+}
