@@ -1,2 +1,5 @@
 /supabase/migrations/*_faberio_second_home.sql
+/supabase/migrations/*_faberio_booking.sql
+/tests/booking/
 /tests/seconda-casa/
+

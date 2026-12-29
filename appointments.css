@@ -1,0 +1,10 @@
+.ap{background:#f2faf5;color:#163d30;border:1px solid #cfe5d6;border-radius:18px;padding:15px;margin:14px 0;min-width:0;overflow-wrap:anywhere}
+.ap h3,.ap h2{margin:0 0 10px}.ap label{display:block;color:#193e31;font-size:14px;font-weight:650;margin:10px 0 4px;min-width:0}
+.ap small,.ap p{display:block;font-size:14px;line-height:1.45;color:#486457;margin:7px 0}
+.ap :is(select,input){display:block;font:inherit;width:100%;margin:5px 0;min-width:0;max-width:100%;box-sizing:border-box;font-size:16px;border:1px solid #b1cfc0;border-radius:11px;padding:10px;background:white;color:#193e31;min-height:44px}
+.ap [hidden],#requestForm .sh-slot,.ap[hidden]{display:none!important}
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr));gap:7px}
+.ap-slot{padding:10px 0;border-bottom:1px solid #c6dfd0}
+.ap button{display:inline-block;width:auto;color:#08633d;font-size:14px;font-weight:700;background:white;border:1px solid #b1cfc0;border-radius:12px;padding:11px;margin:6px 6px 0 0;cursor:pointer;min-height:44px}
+.ap button:disabled{opacity:.55}.ap button.ap-main{background:#087a46;color:white}.ap .ap-alert{background:#fff0d9;color:#804119;border-radius:10px;padding:9px}.ap details summary{cursor:pointer;font-weight:700;padding:9px 0}
+.ap-agenda{border-left:5px solid #087a46}.ap-agenda article{border-top:1px solid #c6dfd0;padding:12px 0}.ap .ap-time{color:#08633d;font-weight:750}

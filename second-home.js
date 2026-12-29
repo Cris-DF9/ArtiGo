@@ -138,11 +138,11 @@ const SecondHome = (() => {
     const line = (k,v) => '<dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd>';
     const present = {present:'Sul posto',remote:'A distanza',undecided:'Da definire'}[a.presence];
     const access = {agency:'Agenzia immobiliare',delegate:'Persona autorizzata',
-      none:a.presence==='present' ? 'Apre il cliente' : 'Da concordare, senza referente locale'}[a.holder];
+      none:a.presence==='present' ? 'Apre il cliente' : 'Senza referente locale'}[a.holder];
     const slot = a.available_on ? date(a.available_on)+' · '+a.available_from.slice(0,5)+'–'+a.available_to.slice(0,5) : 'Da concordare';
     const privateData = view !== 'open' && a.property_address;
     let html = '<section class="sh-summary"><div class="sh-title"><span class="sh-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2h-4v-8H9v8H5a2 2 0 0 1-2-2z"/></svg></span><h3>Seconda casa</h3></div><dl>'+
-      line('Presenza',present)+line('Disponibilità',slot)+line('Accesso',access)+
+      line('Presenza',present)+(a.available_on ? line('Disponibilità',slot) : '')+line('Accesso',access)+
       (a.deadline ? line('Fine lavori','Entro il '+date(a.deadline)) : '')+
       (a.photos ? line('Foto richieste','Prima e dopo il lavoro') : '')+'</dl>';
     if (privateData) {
@@ -163,3 +163,4 @@ const SecondHome = (() => {
   update();
   return {read,load,summary,reset,error,update};
 })();
+
