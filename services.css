@@ -1,0 +1,21 @@
+.svTiles{display:grid;gap:14px;max-width:460px;margin:22px auto}
+.svTiles button{background:none;border:0;padding:0;cursor:pointer;border-radius:22px;transition:transform .18s;min-width:0}
+.svTiles button:hover{transform:translateY(-3px)}
+.svTiles svg{display:block;width:100%;font-family:Arial,sans-serif}
+.svHead{max-width:460px;margin:auto;color:#143f32}
+.svHead h1,#services h1{font-size:clamp(26px,5vw,36px);line-height:1.12;margin:7px 0 16px}
+.svHead strong,.svPay{color:#087a46;font-weight:700}
+.svHead a{color:inherit;font-weight:bold}
+#services.content,#pro.content,#requests{max-width:780px;margin:auto}
+.svItem{background:#fff;border:1px solid #d6e5db;display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;width:100%;border-radius:18px;padding:18px;margin:10px 0;color:#143f32;cursor:pointer}
+.svItem small{display:block;margin-top:5px;line-height:1.4;color:#526b62}
+.svItem b{white-space:nowrap;color:#087a46}
+.svTabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.svTabs button,.svTag{color:#143f32;background:#fff;border:1px solid #d6e5db;font-size:14px;border-radius:18px;padding:9px 13px;font-weight:bold;cursor:pointer}
+.svTabs button[aria-pressed=true],.svItem:hover,.svTag.m{background:#143f32;color:white}
+.svItem:hover :is(b,small){color:#c8f691}
+.svTag{display:table;margin-bottom:12px;cursor:default;background:#fff0d9}.svTag.h{background:#e1f3e8}
+#probox [hidden]{display:none!important}
+#requests,#svEmpty{scroll-margin-top:100px}
+.svReport img{border-radius:14px;margin-top:10px}
+@media(min-width:1000px){.svTiles{grid-template-columns:repeat(3,1fr);max-width:1180px}.svHead{max-width:1180px}}

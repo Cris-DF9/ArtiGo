@@ -3,3 +3,4 @@
 /tests/booking/
 /tests/seconda-casa/
 
+/supabase/migrations/*_faberio_services.sql
