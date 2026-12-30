@@ -34,23 +34,34 @@ Deno.serve(async (req: Request) => {
     const signature = req.headers.get("stripe-signature") || "";
     if (!await verifySignature(raw, signature, secret)) return json({ error: "Invalid signature" }, 400);
     const event = JSON.parse(raw);
+    if (event.livemode !== false) {
+      return json({ error: "Blocco di sicurezza: gli eventi Stripe live non sono accettati" }, 400);
+    }
     const db = adminClient();
     const object = event?.data?.object || {};
-    const paymentId = object?.metadata?.payment_id || null;
+    let paymentId = object?.metadata?.payment_id || null;
+    if (!paymentId && object?.payment_intent) {
+      const { data: linkedPayment } = await db.from("payments").select("id")
+        .eq("stripe_payment_intent_id", object.payment_intent).maybeSingle();
+      paymentId = linkedPayment?.id || null;
+    }
     const { data: alreadyProcessed } = await db.from("payment_events").select("id")
       .eq("provider_event_id", event.id).maybeSingle();
     if (alreadyProcessed) return json({ received: true, duplicate: true });
 
     if (event.type === "account.updated") {
-      await db.from("pro_profiles").update({
+      const {error}=await db.from("pro_profiles").update({
         stripe_onboarding_complete: Boolean(object.details_submitted),
         stripe_details_submitted: Boolean(object.details_submitted),
         stripe_charges_enabled: Boolean(object.charges_enabled),
         stripe_payouts_enabled: Boolean(object.payouts_enabled),
         updated_at: new Date().toISOString(),
       }).eq("stripe_account_id", object.id);
+      if(error) throw error;
     } else if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-      if (paymentId) {
+      if (paymentId && object.payment_status === "paid") {
+        const {data: local,error:lookup}=await db.from("payments").select("total_amount,currency,stripe_checkout_session_id").eq("id",paymentId).single();
+        if(lookup || !local || local.stripe_checkout_session_id!==object.id || object.currency!==local.currency || object.amount_total!==Math.round(Number(local.total_amount)*100) || !object.payment_intent) throw new Error("Pagamento da verificare");
         const { error } = await db.rpc("finalize_stripe_payment", {
           p_payment_id: paymentId,
           p_checkout_session_id: object.id,
@@ -59,12 +70,19 @@ Deno.serve(async (req: Request) => {
         if (error) throw error;
       }
     } else if (event.type === "payment_intent.payment_failed" && paymentId) {
-      await db.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", paymentId);
+      const {error}=await db.from("payments").update({ status: "failed", updated_at: new Date().toISOString() }).eq("id", paymentId).in("status",["pending","checkout_created"]);
+      if(error) throw error;
+    } else if (event.type === "charge.succeeded" && paymentId) {
+      await db.from("payments").update({
+        stripe_charge_id: object.id,
+        updated_at: new Date().toISOString(),
+      }).eq("id", paymentId);
     } else if (event.type === "charge.refunded") {
       const status = Number(object.amount_refunded) >= Number(object.amount) ? "refunded" : "partially_refunded";
-      await db.from("payments").update({ status, stripe_refund_id: object.refunds?.data?.[0]?.id || null,
+      const {error}=await db.from("payments").update({ status, stripe_refund_id: object.refunds?.data?.[0]?.id || null,
         refunded_at: new Date().toISOString(), updated_at: new Date().toISOString() })
         .eq("stripe_payment_intent_id", object.payment_intent);
+      if(error) throw error;
     }
     const { error: eventError } = await db.from("payment_events").insert({
       payment_id: paymentId, provider_event_id: event.id, event_type: event.type,

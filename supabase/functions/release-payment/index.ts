@@ -3,6 +3,7 @@ import {
   adminClient,
   corsHeaders,
   json,
+  stripeGet,
   stripeRequest,
 } from "../_shared/faberio.ts";
 
@@ -24,19 +25,32 @@ Deno.serve(async (req: Request) => {
     if (!professional?.stripe_account_id || !professional.stripe_payouts_enabled) {
       throw new Error("Incassi del professionista non attivi");
     }
+    if (!payment.stripe_payment_intent_id) {
+      throw new Error("Transazione Stripe non disponibile");
+    }
+    const intentParams = new URLSearchParams();
+    intentParams.set("expand[]", "latest_charge");
+    const intent = await stripeGet(
+      `payment_intents/${encodeURIComponent(payment.stripe_payment_intent_id)}`,
+      intentParams,
+    );
+    const sourceCharge = typeof intent.latest_charge === "string"
+      ? intent.latest_charge
+      : intent.latest_charge?.id;
+    if (!sourceCharge) throw new Error("Addebito Stripe non ancora disponibile");
+    if(intent.status!=="succeeded" || intent.latest_charge?.amount_refunded || intent.latest_charge?.disputed || intent.currency!=="eur" || intent.amount_received!==Math.round(Number(payment.total_amount)*100)) throw new Error("Verifica il pagamento prima di proseguire");
+    const {error:reserveError}=await db.rpc("work_release",{pid:payment.id,buyer:user.id});
+    if(reserveError) throw new Error(reserveError.message);
     const params = new URLSearchParams();
     params.set("amount", String(Math.round(Number(payment.amount_pro) * 100)));
     params.set("currency", "eur");
     params.set("destination", professional.stripe_account_id);
+    params.set("source_transaction", sourceCharge);
     params.set("transfer_group", `FABERIO_${payment.id}`);
     params.set("metadata[payment_id]", payment.id);
     const transfer = await stripeRequest("transfers", params, `faberio-release-${payment.id}`);
-    const now = new Date().toISOString();
-    const { error: paymentError } = await db.from("payments").update({
-      status: "transferred", stripe_transfer_id: transfer.id, transferred_at: now, updated_at: now,
-    }).eq("id", payment.id).eq("status", "paid");
-    if (paymentError) throw paymentError;
-    await db.from("job_requests").update({ status: "completed", updated_at: now }).eq("id", payment.request_id);
+    const {error:completeError}=await db.rpc("work_release",{pid:payment.id,buyer:user.id,transfer_ref:transfer.id,charge_ref:sourceCharge});
+    if(completeError) throw new Error("Trasferimento da riconciliare con assistenza");
     return json({ ok: true });
   } catch (error) {
     return json({ error: error instanceof Error ? error.message : "Errore inatteso" }, 400);

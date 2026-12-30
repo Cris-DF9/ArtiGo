@@ -49,13 +49,21 @@ export function json(data: unknown, status = 200) {
   });
 }
 
+export function assertStripeTestMode() {
+  const secret = Deno.env.get("STRIPE_SECRET_KEY") || "";
+  if (!secret) throw new Error("Pagamenti Stripe di test non ancora configurati");
+  if (!secret.startsWith("sk_test_") && !secret.startsWith("rk_test_")) {
+    throw new Error("Blocco di sicurezza: questa versione accetta solo Stripe in modalità test");
+  }
+}
+
 export async function stripeRequest(
   path: string,
   params: URLSearchParams,
   idempotencyKey?: string,
 ) {
+  assertStripeTestMode();
   const secret = Deno.env.get("STRIPE_SECRET_KEY");
-  if (!secret) throw new Error("Pagamenti Stripe non ancora configurati");
   const headers: Record<string, string> = {
     Authorization: `Bearer ${secret}`,
     "Content-Type": "application/x-www-form-urlencoded",
@@ -65,6 +73,25 @@ export async function stripeRequest(
     method: "POST",
     headers,
     body: params,
+  });
+  const body = await response.json();
+  if (!response.ok) throw new Error(body?.error?.message || "Errore Stripe");
+  return body;
+}
+
+export function stripeMode() {
+  const secret = Deno.env.get("STRIPE_SECRET_KEY") || "";
+  if (secret.startsWith("sk_test_") || secret.startsWith("rk_test_")) return "test";
+  if (secret.startsWith("sk_live_") || secret.startsWith("rk_live_")) return "live";
+  return "unconfigured";
+}
+
+export async function stripeGet(path: string, params = new URLSearchParams()) {
+  assertStripeTestMode();
+  const secret = Deno.env.get("STRIPE_SECRET_KEY");
+  const query = params.toString();
+  const response = await fetch(`https://api.stripe.com/v1/${path}${query ? `?${query}` : ""}`, {
+    headers: { Authorization: `Bearer ${secret}` },
   });
   const body = await response.json();
   if (!response.ok) throw new Error(body?.error?.message || "Errore Stripe");

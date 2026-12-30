@@ -260,5 +260,13 @@ VT Viterbo`.split('\n').map(line => {
       return null;
     }
   }
+  window.FaberioZones={
+    options:()=>provinces.map(p=>'<option value="'+p.code+'">'+p.name+' ('+p.code+')</option>').join(''),
+    matches(municipality,areas){
+      const city=municipality.replace(/\s*\([A-Z]{2}\)$/,'').trim();
+      const province=provinces.find(p=>municipality.endsWith('('+p.code+')'));
+      return areas.some(v=>v===province?.value || normalize(city)===normalize(v.replace(/ e (dintorni|provincia)$/,'')));
+    }
+  };
   customElements.define('service-areas', ServiceAreas);
 })();

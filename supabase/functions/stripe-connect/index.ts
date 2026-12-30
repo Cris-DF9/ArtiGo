@@ -4,7 +4,7 @@ import {
   corsHeaders,
   json,
   siteUrl,
-  stripeRequest,
+  stripeRequest, stripeGet,
 } from "../_shared/faberio.ts";
 
 Deno.serve(async (req: Request) => {
@@ -23,6 +23,19 @@ Deno.serve(async (req: Request) => {
     }
 
     let accountId = professional.stripe_account_id;
+    if ((await req.json().catch(()=>({}))).refresh) {
+      if(!accountId) throw new Error("Configura prima il conto di prova");
+      const account=await stripeGet("accounts/"+encodeURIComponent(accountId));
+      const {error:syncError}=await db.from("pro_profiles").update({
+        stripe_charges_enabled:Boolean(account.charges_enabled),
+        stripe_payouts_enabled:Boolean(account.payouts_enabled),
+        stripe_details_submitted:Boolean(account.details_submitted),
+        stripe_onboarding_complete:Boolean(account.details_submitted),
+        updated_at:new Date().toISOString()
+      }).eq("user_id",user.id).eq("stripe_account_id",accountId);
+      if(syncError) throw syncError;
+      return json({ready:Boolean(account.charges_enabled && account.payouts_enabled)});
+    }
     if (!accountId) {
       const params = new URLSearchParams();
       params.set("type", "express");
@@ -30,6 +43,7 @@ Deno.serve(async (req: Request) => {
       if (user.email) params.set("email", user.email);
       params.set("business_profile[name]", professional.business_name || "Professionista Faberio");
       params.set("business_profile[product_description]", "Servizi professionali per interventi richiesti tramite Faberio");
+      params.set("capabilities[card_payments][requested]", "true");
       params.set("capabilities[transfers][requested]", "true");
       params.set("metadata[faberio_user_id]", user.id);
       const account = await stripeRequest("accounts", params, `faberio-account-${user.id}`);
