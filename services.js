@@ -2,13 +2,29 @@ const Services=(()=>{
   let code='',filter='all';
   const names={i:'Interventi',m:'Manutenzioni',h:'Controlla la mia casa'};
   const kind=c=>catalog[c]?c[0]:'i';
-  const net=c=>Number((catalog[c][1]/1.1).toFixed(2));
-  const price=c=>c==='h5'?'da 159,01 €':catalog[c][1]+' €';
+  const base=c=>Math.round(catalog[c][1]*10000/103)/100;
+  // Round each line in cents, including VAT on the rounded commission.
+  function split(value){
+    const cents=Math.round(Number(value)*100);
+    const fee=Math.round(cents*12/100),vat=Math.round(fee*22/100),client=Math.round(cents*3/100);
+    return {service:cents/100,fee:fee/100,vat:vat/100,client:client/100,total:(cents+client)/100,payout:(cents-fee-vat)/100};
+  }
+  function detail(value){
+    if(!(Number(value)>=1))return 'Inserisci il prezzo del servizio per vedere il tuo accredito.';
+    const x=split(value);
+    return '<div class="priceBreakdown">'+
+      ['Prezzo del servizio','Commissione FABERio (12%)','IVA sulla commissione (22%)','A te','Totale cliente con il 3%'].map((label,i)=>
+      '<span class="'+(i===3?'total':'')+'">'+label+'</span><span class="'+(i===3?'total':'')+'">'+money([x.service,-x.fee,-x.vat,x.payout,x.total][i])+' €</span>').join('')+'</div>';
+  }
+  document.addEventListener('input',ev=>{
+    if(ev.target.id?.startsWith('amt_'))document.getElementById('split_'+ev.target.id.slice(4)).innerHTML=detail(ev.target.value);
+  });
+  const price=c=>c==='h5'?'da 159 €':catalog[c][1]+' €';
   function menu(k){
     if(k==='request')return start('');
     show('services');
     const h=k==='casa';
-    e('serviceList').innerHTML='<h1>'+(h?names.h:'Manutenzioni a prezzo fisso')+'</h1><p>'+(h?'Un controllo su richiesta, senza abbonamento. Ricevi foto e resoconto. Scegli come far entrare il professionista.':'Il prezzo comprende uscita e servizio indicato, anche quando non servono riparazioni.')+' La quota FABERio è inclusa. Ricambi e lavori extra richiedono un preventivo separato e la tua approvazione.</p>'+
+    e('serviceList').innerHTML='<h1>'+(h?names.h:'Manutenzioni a prezzo fisso')+'</h1><p>'+(h?'Un controllo su richiesta, senza abbonamento. Ricevi foto e resoconto. Scegli come far entrare il professionista.':'Il prezzo comprende uscita e servizio indicato, anche quando non servono riparazioni.')+' I prezzi includono il 3% di FABERio (IVA inclusa). Ricambi e lavori extra richiedono un preventivo separato e la tua approvazione.</p>'+
       Object.entries(catalog).filter(([c])=>c[0]===(h?'h':'m')).map(([c,[title,,detail]])=>`<button class="svItem" onclick="Services.start('${c}')"><span><strong>${title}</strong><small>${detail}</small></span><b>${price(c)} ›</b></button>`).join('')+
       (h?'<div class="card"><h3>Non hai nessuno in zona?</h3>Puoi far predisporre un accesso prima della visita. Serve una prima apertura autorizzata.<button class="btn secondary" onclick="Services.start(\'access\')">Chiedi un preventivo per l’accesso</button></div>':'');
     window.scrollTo(0,0);
@@ -33,7 +49,7 @@ const Services=(()=>{
     e('desc').labels[0].textContent=item?'Note per il professionista (facoltative)':'Cosa bisogna fare?';
     e('cat').labels[0].textContent=h?'Quale professionista vuoi incaricare?':'Servizio';
     e('request').querySelector('h1').textContent=item?item[0]:'Raccontaci il lavoro';
-    e('request').querySelector('.sectionHead p').textContent=item?price(c)+' · '+item[2]+' Quota FABERio inclusa. Extra solo su preventivo separato.'+(h?' Foto e resoconto inclusi.':''):'Descrivi il lavoro e confronta le offerte.';
+    e('request').querySelector('.sectionHead p').textContent=item?price(c)+' · '+item[2]+' Quota FABERio del 3% già inclusa. Extra solo su preventivo separato.'+(h?' Foto e resoconto inclusi.':''):'Confronta le offerte. Al prezzo del servizio si aggiunge il 3% per FABERio, IVA inclusa.';
     e('askPhotos').disabled=h;e('askPhotos').checked=true;
     e('apMode').disabled=h;e('secondHome').disabled=h;
     e('apMode').value=h?'home':'flex';
@@ -52,8 +68,10 @@ const Services=(()=>{
   }
   function input(r){
     const c=r.service_code, fixed=catalog[c]&&c!=='h5';
-    return (catalog[c]?'<p class="svPay">Cliente '+price(c)+' · A te '+(fixed?'':'da ')+money(net(c))+' €</p><p>Il servizio è pagato anche senza riparazioni. Extra solo su preventivo separato.</p>':'')+
-    `<input aria-label="Importo in euro" id="amt_${r.id}" type="${fixed?'hidden':'number'}" min="1" step="0.01" value="${catalog[c]?net(c):''}" placeholder="Importo €">`;
+    const amount=catalog[c]?base(c):'';
+    return (catalog[c]?'<p class="svPay">Cliente '+price(c)+'</p><p>Il servizio è pagato anche senza riparazioni. Extra solo su preventivo separato.</p>':'')+
+      (fixed?'':'<label for="amt_'+r.id+'">Prezzo del servizio in euro, prima delle commissioni</label>')+
+      `<input aria-label="Importo in euro" id="amt_${r.id}" type="${fixed?'hidden':'number'}" min="${c==='h5'?amount:1}" step="0.01" value="${amount}" placeholder="Importo €"><div aria-live="polite" id="split_${r.id}">${detail(amount)}</div>`;
   }
   function tabs(open){
     return '<div class="svTabs">'+Object.entries({all:'Tutte',...names}).map(([k,label])=>`<button aria-pressed="${filter===k}" onclick="Services.pick('${k}')">${label} · ${open.filter(x=>k==='all'||kind(x.service_code)===k).length}</button>`).join('')+'</div>';
@@ -96,5 +114,5 @@ const Services=(()=>{
       render(box,r.data);
     }catch{alert('Invio non riuscito. Verifica le foto e riprova.')}finally{btn.disabled=false}
   }
-  return {start,resume,menu,prepare,input,tabs,pick,kind,names,report,readReport,sendReport,get code(){return code},get filter(){return filter}};
+  return {split,detail,start,resume,menu,prepare,input,tabs,pick,kind,names,report,readReport,sendReport,get code(){return code},get filter(){return filter}};
 })();
