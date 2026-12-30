@@ -657,7 +657,7 @@ const catalog = {
   "Porte, finestre, umidità e perdite visibili",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv78": [
   "Dopo il maltempo",
@@ -665,7 +665,7 @@ const catalog = {
   "Infiltrazioni e danni in zone accessibili",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv79": [
   "Prima del tuo arrivo",
@@ -673,7 +673,7 @@ const catalog = {
   "Luci, rubinetti e stato dei locali",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv80": [
   "Dopo il check-out",
@@ -681,7 +681,7 @@ const catalog = {
   "Stanze e arredi, pulizie escluse",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv81": [
   "Controllo urgente",
@@ -689,7 +689,7 @@ const catalog = {
   "Entro 24 ore se confermato, senza riparazioni",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv82": [
   "Verifica tecnica",
@@ -697,7 +697,7 @@ const catalog = {
   "Valutazione specialistica di un problema",
   "",
   12,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv83": [
   "Dopo un lungo periodo di chiusura",
@@ -705,7 +705,7 @@ const catalog = {
   "Aerazione e verifica visiva dei locali",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv84": [
   "Preparazione invernale",
@@ -713,7 +713,7 @@ const catalog = {
   "Verifica riscaldamento e modalità antigelo",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv85": [
   "Verifica dopo un intervento",
@@ -721,7 +721,7 @@ const catalog = {
   "Riscontro fotografico, collaudo escluso",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv86": [
   "Accesso per un fornitore",
@@ -729,7 +729,7 @@ const catalog = {
   "Apertura, presenza fino a 60 minuti e chiusura",
   "",
   20,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "hv87": [
   "Predisposizione accesso",
@@ -737,7 +737,7 @@ const catalog = {
   "Posa cassetta portachiavi, prima apertura a cura del cliente",
   "",
   12,
-  "Controlla la mia casa"
+  "Controlla la mia seconda casa"
  ],
  "iv88": [
   "Sopralluogo muffa e umidità",

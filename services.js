@@ -1,6 +1,6 @@
 const Services=(()=>{
   let code='',filter='all',section='request';
-  const names={i:'Interventi',m:'Manutenzioni',h:'Controlla la mia casa'};
+  const names={i:'Interventi',m:'Manutenzioni',h:'Controlla la mia seconda casa'};
   const kind=c=>catalog[c]?c[0]:'i';
   const fixed=c=>!!catalog[c]&&catalog[c][4]!==12;
   const visit=c=>catalog[c]?.[4]>20;
