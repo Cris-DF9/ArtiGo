@@ -149,7 +149,7 @@ const Booking = (() => {
   }
   async function send(id){
     const box=get('book_'+id);if(!box||box.dataset.busy)return;
-    const amount=Number(get('amt_'+id).value);
+    const visit=get('action_'+id)?.value==='visit';const amount=visit?70:Number(get('amt_'+id).value);
     if(!(amount>=1))return alert('Inserisci l’importo dell’offerta.');
     box.dataset.busy='1';
     try{
@@ -158,7 +158,7 @@ const Booking = (() => {
       if(!data)throw Error('Impossibile controllare l’agenda. Riprova.');
       if(slots.some(t=>clashes(t,data.agenda)))throw Error('Una fascia si sovrappone a un tuo appuntamento. Scegli un altro orario.');
       if(slots.some(t=>outside(t,data.prefs[id]))&&!confirm('Stai proponendo un’alternativa alle preferenze del cliente. Vuoi continuare?'))return;
-      const r=await sb.rpc('booking_offer',{p_request:id,p_amount:amount,p_slots:slots,p_notes:get('no_'+id).value.trim()||null});
+      const r=await sb.rpc(visit?'propose_visit':'booking_offer',{p_request:id,...(visit?{}:{p_amount:amount}),p_slots:slots,p_notes:get('no_'+id).value.trim()||null});
       if(r.error)throw r.error;
       alert('Proposta inviata. Il cliente sceglierà l’orario.');await loadPro();
     }catch(err){alert(err.message)}finally{delete box.dataset.busy}
@@ -181,3 +181,4 @@ const Booking = (() => {
   });
   return {preferences,load,summary,agenda,editor,choose,select,send,add,display};
 })();
+

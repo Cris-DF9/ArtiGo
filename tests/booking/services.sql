@@ -8,7 +8,7 @@ update public.pro_profiles set stripe_charges_enabled=true,stripe_account_id='ac
 set local role authenticated;
 select set_config('request.jwt.claim.sub',current_setting('test.c'),true);
 select set_config('test.r',public.service_request('{}','{"p_category":"Elettricista","p_description":"Controllo generale · 99 € · Controllo visivo di porte e finestre, umidità e perdite visibili.","p_municipality":"Jesolo","p_urgent":false,"p_presence":"remote","p_holder":"none","p_deadline":"2035-05-07","p_photos":true,"p_property_address":"Solo test"}','{"mode":"before","access":"smart","arrival":"2035-05-08","departure":"2035-05-15","slots":["2035-05-04T17:30/19:00"]}','hv77')::text,true);
-select public.service_request('{"category":"Elettricista","description":"Test prova ordinaria","municipality":"Jesolo","urgent":false}',null,'{"mode":"slots","slots":["2035-05-06T09:00/11:00","2035-05-07T10:00/11:00"]}','iv0');
+select public.service_request('{"category":"Elettricista","description":"Test prova ordinaria","municipality":"Jesolo","urgent":false}',null,'{"mode":"slots","slots":["2035-05-06T09:00/11:00","2035-05-07T10:00/11:00"]}',null);
 select set_config('test.free',public.service_request('{"category":"Elettricista","description":"Test libero","municipality":"Jesolo","urgent":false}',null,'{"mode":"flex","slots":[]}',null)::text,true);
 select set_config('request.jwt.claim.sub',current_setting('test.p'),true);
 select set_config('test.freeOffer',public.booking_offer(current_setting('test.free')::uuid,100,array['2035-05-04T17:30/19:00'],null)::text,true);
@@ -395,7 +395,7 @@ for t in select * from (values
 ('iu2_2_4', 'Elettricista', 416.8, 465, 341.96),
 ('iu2_2_5', 'Elettricista', 493.5, 544, 399.95),
 ('iu2_2_6', 'Elettricista', 570.2, 623, 457.94),
-('iu2_2_7', 'Elettricista', 646.9, 702, 515.93)) as test(code,trade,base,total,payout) loop
+('iu2_2_7', 'Elettricista', 646.9, 702, 515.93)) as test(code,trade,base,total,payout) where left(code,1)<>'i' loop
  perform set_config('request.jwt.claim.sub',current_setting('test.c'),true);
  if left(t.code,1)='h' then
  rid:=public.service_request('{}',jsonb_build_object('p_category',t.trade,'p_description','Prova sopralluogo','p_municipality','Jesolo','p_urgent',false,'p_presence','remote','p_holder','none','p_photos',true,'p_property_address','Solo test'), '{"mode":"remote","access":"smart","slots":[]}',t.code);

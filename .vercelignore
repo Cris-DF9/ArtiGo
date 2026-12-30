@@ -6,3 +6,4 @@
 /supabase/migrations/*_faberio_services.sql
 /supabase/migrations/*_faberio_fees.sql
 /supabase/migrations/*_faberio_mixed.sql
+/supabase/migrations/*_faberio_unified.sql

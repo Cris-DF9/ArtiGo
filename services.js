@@ -26,38 +26,22 @@ const Services=(()=>{
     if(ev.target.id?.startsWith('amt_'))document.getElementById('split_'+ev.target.id.slice(4)).innerHTML=detail(ev.target.value,ev.target.dataset.service);
   });
   const price=c=>!catalog[c][1]?'Su preventivo':(fixed(c)?'':'da ')+catalog[c][1]+' €';
-  const entries=Object.entries(catalog).filter(([c])=>!c.includes('_'));
+  const entries=Object.entries(catalog).filter(([c])=>!c.includes('_')&&kind(c)!=='i');
   function list(){
     const term=e('svSearch').value.toLowerCase().trim(),group=e('svGroup').value;
     const items=entries.filter(([c,[title,,d,tr,rate,g]])=>
-      (group?g===group:term?true:section==='casa'?kind(c)==='h':section==='catalog'?kind(c)==='m':kind(c)==='i')&&
+      kind(c)===(section==='casa'?'h':'m')&&(!group||group===g)&&
       (title+' '+d+' '+tr+' '+g).toLowerCase().includes(term));
     e('svResults').innerHTML=items.map(([c,[title,,d,tr,r,g]])=>`<button class="svItem" onclick="Services.start('${c}')"><span><small>${g} · ${visit(c)?'Uscita con prima ora':fixed(c)?'Prezzo fisso':'Preventivo'}</small><strong>${title}</strong><small>${d}</small></span><b>${price(c)} ›</b></button>`).join('')||'<p>Nessun risultato. Prova con un altro termine.</p>';
   }
   function menu(k){
+    if(k==='request')return Requests.open();
     section=k;show('services');
     const h=k==='casa';
-    e('serviceList').innerHTML='<h1>'+(h?names.h:k==='catalog'?'Manutenzioni a prezzo fisso':'Richiedi un intervento')+'</h1><p>'+(h?'Visita singola con foto e resoconto. Concorda l’accesso prima della visita.':k==='catalog'?'I pacchetti comprendono l’uscita e il servizio indicato.':'Scegli un’uscita con la prima ora inclusa o chiedi un preventivo. Il minimo è dovuto anche se il problema resta irrisolto.')+' Prezzi finali, quote incluse. Ricambi ed extra solo previa approvazione.</p>'+
-      (k==='request'?`<button class="btn primary" onclick="Services.start('')">Descrivi il lavoro e chiedi offerte</button>`:'')+
-      `<label>Cerca in tutto il catalogo<input type="search" id="svSearch" placeholder="Es. muffa, caldaia, cancello" oninput="Services.list()"></label><label>Categoria<select id="svGroup" onchange="Services.list()"><option value="">${h?'Controlli casa':k==='catalog'?'Pacchetti fissi':'Uscite e preventivi'} · ricerca globale</option>${[...new Set(entries.map(x=>x[1][5]))].map(g=>'<option>'+g+'</option>').join('')}</select></label>
-      <button class="svItem" style="background:#e1f3e8;color:#143f32" onclick="document.getElementById('svGroup').value='Pittori e muffa';document.getElementById('svSearch').value='';Services.list()"><strong>Pittori e muffa</strong> Vedi servizi ›</button><div id="svResults"></div>`+
+    e('serviceList').innerHTML='<h1>'+(h?names.h:'Manutenzioni a prezzo fisso')+'</h1><p>'+(h?'Visita singola con foto e resoconto. Concorda l’accesso prima della visita.':'I pacchetti comprendono l’uscita e il servizio indicato.')+' Prezzi finali, quote incluse. Ricambi ed extra solo previa approvazione.</p>'+
+      `<label>Cerca nella sezione<input type="search" id="svSearch" placeholder="${h?'Es. maltempo':'Es. caldaia, cancello'}" oninput="Services.list()"></label><label>Categoria<select id="svGroup" onchange="Services.list()"><option value="">Tutte le categorie</option>${[...new Set(entries.filter(x=>kind(x[0])===(h?'h':'m')).map(x=>x[1][5]))].map(g=>'<option>'+g+'</option>').join('')}</select></label><div id="svResults"></div>`+
       (h?`<button class="btn secondary" onclick="Services.start('access')">Chiedi un preventivo per predisporre l’accesso</button>`:'');
     list();window.scrollTo(0,0);
-  }
-  function configure(root){
-    const k=+e('svBand').value,n=+e('svHours').value;
-    code=n===0&&(root.startsWith('iu')||k===0)?root:root+'_'+k+'_'+n;
-    const item=catalog[code];
-    e('svTerms').textContent='Prima ora inclusa. Ogni ora aggiuntiva costa '+item[7]+' €. Prenotazione di '+item[4]+' € inclusa una sola volta. Totale '+price(code)+'.';
-    e('submitRequest').textContent='Richiedi disponibilità · '+price(code);
-    e('urg').checked=k===1;
-  }
-  function options(c){
-    e('svOptions')?.remove();
-    if(!visit(c))return;
-    const root=catalog[c][9],i=root.startsWith('iu')?Number(root.slice(2)):0;
-    e('planning').insertAdjacentHTML('beforebegin',`<div class="ap" style="grid-column:1/-1" id="svOptions"><label>Tipo di uscita<select id="svBand" onchange="Services.configure('${root}')" ${root.startsWith('iu')?'disabled':''}><option value="0">Ordinaria · 99 €</option><option value="1">Urgente feriale · 119 €</option><option value="2">Notturna o festiva · 149 €</option></select></label><small>Feriale diurno da lunedì a sabato, 8–20, festivi esclusi. Disponibilità da confermare.</small><label>Ore aggiuntive da prenotare<select id="svHours" onchange="Services.configure('${root}')">${Array.from({length:8},(_,n)=>'<option value="'+n+'">'+(n||'Nessuna')+'</option>').join('')}</select></label><p id="svTerms"></p></div>`);
-    e('svBand').value=i;configure(root);
   }
   function resume(){
     let next;
@@ -65,6 +49,7 @@ const Services=(()=>{
     if(next==='access'||next==='request'||Object.hasOwn(catalog,next))start(next==='request'?'':next);
   }
   function start(c){
+    if(catalog[c]&&kind(c)==='i')c='';
     if(!user){
       try{sessionStorage.setItem('svNext',c||'request')}catch{}
       show('auth');window.scrollTo(0,0);return;
@@ -78,18 +63,18 @@ const Services=(()=>{
     if(c==='access')e('desc').value='Vorrei predisporre un accesso autorizzato per i futuri sopralluoghi.';
     e('desc').labels[0].textContent=item?'Note per il professionista (facoltative)':'Cosa bisogna fare?';
     e('cat').labels[0].textContent=h?'Quale professionista vuoi incaricare?':'Servizio';
-    e('request').querySelector('h1').textContent=item?item[0]:'Raccontaci il lavoro';
-    e('request').querySelector('.sectionHead p').textContent=item?(visit(c)?'':price(c)+' · ')+item[2]+(visit(c)?' Extra solo su approvazione.':' Quota cliente del 3% inclusa nel totale. Uscita inclusa, extra solo su approvazione.')+(h?' Foto e resoconto inclusi.':''):'Confronta le offerte. Al prezzo del servizio si aggiunge il 3% per FABERio, IVA inclusa.';
+    e('request').querySelector('h1').textContent=item?item[0]:'Richiedi un intervento';
+    e('request').querySelector('.sectionHead p').textContent=item?(visit(c)?'':price(c)+' · ')+item[2]+(visit(c)?' Extra solo su approvazione.':' Quota cliente del 3% inclusa nel totale. Uscita inclusa, extra solo su approvazione.')+(h?' Foto e resoconto inclusi.':''):'Scegli la categoria e descrivi il problema. Ricevere preventivi è gratuito. Sui lavori accettati si aggiunge il 3% IVA inclusa.';
     e('askPhotos').disabled=h;e('askPhotos').checked=true;
     e('apMode').disabled=h;e('secondHome').disabled=h;
     e('apMode').value=h?'home':'flex';
     e('apWhen').value=c==='hv79'?'before':h?'remote':'stay';
     e('apMode').dispatchEvent(new Event('change',{bubbles:true}));
     e('urg').checked=c==='hv81';
-    e('svBack').onclick=()=>item?menu(section):show('home');
+    e('svBack').onclick=()=>item?menu(h?'casa':'catalog'):show('home');
     e('svBack').textContent=item?'← Cambia servizio':'← Torna alla Home';
     e('submitRequest').textContent=item?(fixed(c)?'Richiedi disponibilità · '+price(c):'Chiedi preventivo'):'Invia richiesta';
-    options(c);
+    Requests.init(!item);
     e('apMode').querySelector('[value=urgent]').disabled=visit(c);
     e('urg').disabled=visit(c);
     e('urg').closest('label').style.display=visit(c)?'none':'';
@@ -113,7 +98,7 @@ const Services=(()=>{
     return '<details class="card"><summary style="cursor:pointer;font-weight:bold">Tariffario PRO · Consulta i compensi</summary><p>Prezzi finali e accrediti prima di costi e imposte. Le cifre “da” si riferiscono al minimo indicato.</p>'+
       groups.map(g=>'<details style="padding:12px 0;border-top:1px solid #d6e5db"><summary style="cursor:pointer">'+g+'</summary>'+entries.filter(x=>x[1][5]===g).map(([c,[name,p,d]])=>
       '<p><strong>'+name+'</strong><br>'+d+'<br>Cliente '+price(c)+' · '+(p?'A te '+(fixed(c)?'':'da ')+money(split(base(c),c).payout)+' €':'12% più IVA sul prezzo del servizio')+'</p>').join('')+'</details>').join('')+
-      '<p>Ore extra · Cliente / A te</p><p>Ordinaria 59 € / 43,30 €<br>Urgente 69 € / 50,64 €<br>Notturna o festiva 79 € / 57,99 €</p></details>';
+      '<p>Sopralluogo facoltativo · Cliente 99 € / A te 70 €</p><p>Prima ora inclusa. Per interventi e preventivi scegli tu il prezzo.</p></details>';
   }
   function tabs(open){
     return '<div class="svTabs">'+Object.entries({all:'Tutte',...names}).map(([k,label])=>`<button aria-pressed="${filter===k}" onclick="Services.pick('${k}')">${label} · ${open.filter(x=>k==='all'||kind(x.service_code)===k).length}</button>`).join('')+'</div>';
@@ -156,6 +141,7 @@ const Services=(()=>{
       render(box,r.data);
     }catch{alert('Invio non riuscito. Verifica le foto e riprova.')}finally{btn.disabled=false}
   }
-  return {proCatalog,fixed,visit,feeLabel,configure,list,split,detail,start,resume,menu,prepare,input,tabs,pick,kind,names,report,readReport,sendReport,get code(){return code},get filter(){return filter}};
+  return {proCatalog,fixed,visit,feeLabel,list,split,detail,start,resume,menu,prepare,input,tabs,pick,kind,names,report,readReport,sendReport,get code(){return code},get filter(){return filter}};
 })();
+
 
