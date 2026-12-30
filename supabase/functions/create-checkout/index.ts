@@ -32,7 +32,7 @@ Deno.serve(async (req: Request) => {
     params.set("line_items[0][price_data][currency]", "eur");
     params.set("line_items[0][price_data][unit_amount]", String(totalCents));
     params.set("line_items[0][price_data][product_data][name]", "Intervento professionale Faberio");
-    params.set("line_items[0][price_data][product_data][description]", "Totale comprensivo della quota FABERio del 3% (IVA inclusa)");
+    params.set("line_items[0][price_data][product_data][description]", "Totale comprensivo delle quote FABERio applicabili, IVA inclusa");
     params.set("metadata[payment_id]", payment.payment_id);
     params.set("payment_intent_data[metadata][payment_id]", payment.payment_id);
     params.set("payment_intent_data[transfer_group]", `FABERIO_${payment.payment_id}`);
@@ -53,3 +53,4 @@ Deno.serve(async (req: Request) => {
     return json({ error: error instanceof Error ? error.message : "Errore inatteso" }, 400);
   }
 });
+
